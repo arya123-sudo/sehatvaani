@@ -21,6 +21,24 @@ Expected result: all clinical fields filled, **HIGH RISK** with all three reason
 
 A normal antenatal case (e.g. BP 110/70, Hb 11.5) must **not** fire HIGH RISK.
 
+## Screenshots
+
+**Voice → Text is the main flow** — speak the visit, SehatVaani types it:
+
+![Voice to Text hero](screenshots/01-voice-to-text-hero.png)
+
+**Second input path — dictate with Wispr Flow** (Wispr types into the box, SehatVaani fills the record and runs the risk check):
+
+![Dictate with Wispr Flow](screenshots/02-wispr-flow-dictation.png)
+
+**Clinical form + the safety loop** — hear the numbers read back, say YES to confirm & save:
+
+![Clinical form and voice confirmation](screenshots/03-clinical-form-and-confirm.png)
+
+**A HIGH RISK record** — doctor summary, referral note, and **Send to PHC**:
+
+![HIGH RISK record with Send to PHC](screenshots/04-high-risk-record-send-to-phc.png)
+
 ## How to run
 
 No API keys. No server. No build step.

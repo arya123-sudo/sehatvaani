@@ -79,7 +79,8 @@ The risk rules are simple, explainable rules in code (see `computeRisk` in `inde
 
 - **BP ≥ 140/90 mmHg** — the hypertension-in-pregnancy referral threshold (WHO / FOGSI guidance).
 - **Haemoglobin below 10 g/dL** — anaemia in pregnancy starts below 11 g/dL per India's **Anemia Mukt Bharat** programme grading (mild 10–10.9, moderate 7–9.9); SehatVaani flags below 10 as a same-day referral trigger. It is a referral trigger, not a diagnosis.
-- **Swelling together with high BP**, and danger signs such as bleeding or fits, also fire HIGH RISK.
+- **Swelling together with high BP**, and danger signs such as bleeding or fits, also fire HIGH RISK. The swelling reason is worded by visit type: pre-eclampsia language only for Antenatal visits; a generic cardiac/renal danger-sign wording otherwise.
+- **General / Follow-up (elderly) visits:** BP ≥ 180/120 or chest pain → HIGH RISK, seek care now. This is a deliberately minimal second rule set; newborn rules are roadmap, not implemented. Negated symptoms ("no swelling", "सूजन नहीं", "ಊತ ಇಲ್ಲ") are detected and never flagged.
 
 ## Closing the loop
 
@@ -89,6 +90,8 @@ Every saved record has **Send to PHC / Share with doctor** (Web Share sheet, wit
 
 - Voice typing uses Chrome's built-in speech recognition, which sends audio to Google's servers — it is **not** offline. Saved records stay on the device (localStorage). Wispr Flow dictation is the second input path and runs under Wispr Flow's own terms.
 - The built-in mic needs Chrome on Android or desktop; on other browsers the app points you to the Wispr Flow dictation box instead.
+- Extraction is regex/keyword-based and tuned to common phrasings (including number words and phrases like "six months along"); a free-form paraphrase can still miss — the worker can always correct any field by typing or per-field mic before saving.
+- The app runs a visible **self-test suite on load** (16 assertions against its own parser and risk engine — Sunita, normal, negation in English/Hindi/Kannada, wording gate, elderly rules), also callable via `window.__sv.runTests`.
 - Prototype for a hackathon — sample data only; do not enter any real person's health data.
 
 ## License

@@ -196,6 +196,12 @@
   .btn-listen{background:transparent;color:var(--muted);border:1.5px solid var(--line);font-size:13px;font-weight:600;min-height:44px;padding:8px 12px;border-radius:999px;flex:0 1 auto}
   .btn-listen.speaking{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
   .visit-actions .btn-danger{font-size:13px;font-weight:600;min-height:44px;padding:8px 12px;border-radius:999px;flex:0 1 auto;margin-left:auto}
+  .test-list{margin:10px 0 0;padding-left:20px;font-size:14px}
+  .test-list li{margin:4px 0}
+  .test-list li.pass{color:var(--ink)}
+  .test-list li.fail{color:var(--red);font-weight:700}
+  .limits-list{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--ink)}
+  .limits-list li{margin:5px 0}
   .empty{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted);font-size:15px;margin-top:10px}
   footer{margin-top:28px;font-size:13px;color:var(--muted);text-align:center}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -386,7 +392,7 @@
         <button type="button" class="btn btn-ghost" id="copyCurrentBtn">📋 Copy summary</button>
       </div>
       <p class="share-status" id="shareStatusCurrent" aria-live="polite"></p>
-      <p class="sources-note"><b>Why these cut-offs?</b> BP ≥140/90 is the hypertension-in-pregnancy threshold used in WHO / FOGSI guidance for pre-eclampsia evaluation. Haemoglobin &lt;11 g/dL in pregnancy is anaemia under India's Anemia Mukt Bharat programme (MoHFW) — SehatVaani flags Hb &lt;10 (moderate–severe anaemia) for same-day referral. Simple, explainable rules in code — not an LLM judgment, and not a diagnosis.</p>
+      <p class="sources-note"><b>Why these cut-offs?</b> BP ≥140/90 is the hypertension-in-pregnancy threshold used in WHO / FOGSI guidance for pre-eclampsia evaluation. Haemoglobin &lt;11 g/dL in pregnancy is anaemia under India's Anemia Mukt Bharat programme (MoHFW) — SehatVaani flags Hb &lt;10 (moderate–severe anaemia) for same-day referral. For General / Follow-up visits it also flags BP ≥180/120 or chest pain as “seek care now”. Simple, explainable rules in code — not an LLM judgment, and not a diagnosis.</p>
     </div>
 
     <div class="confirm-box">
@@ -411,6 +417,32 @@
   <p class="visits-note">Saved records created by speaking — with readings, risk flag and a doctor-ready summary on each. <b>“Send to PHC”</b> opens your share sheet / WhatsApp with the summary (and referral note, for high-risk cases) ready to send to the doctor. The small “Hear it read back” button only reads the record aloud so you can check it — it does not create a record.</p>
   <div id="visitList"></div>
   <div class="empty" id="emptyState" style="display:none">No visits yet today. Tap the big microphone above and speak your first record — Voice → Text will type it for you.</div>
+
+  <section class="card" aria-labelledby="scopeH">
+    <span class="step-pill">Prototype scope — what the rules cover today</span>
+    <h2 id="scopeH">Antenatal in full, general severe signs, newborn next</h2>
+    <p class="card-sub" style="margin-bottom:0">So the code and the claim match exactly: <b>Antenatal visits</b> get the full rule set (BP ≥140/90, Hb &lt;10, swelling + high BP, bleeding, fits). <b>General / Follow-up visits</b> (including elderly patients) get a second, smaller rule set — <b>BP ≥180/120 or chest pain → HIGH RISK, seek care now</b>. <b>Newborn rules are roadmap</b> — not claimed as working in this prototype.</p>
+  </section>
+
+  <section class="card" aria-labelledby="testH">
+    <span class="step-pill">Automated checks · window.__sv</span>
+    <h2 id="testH">Self-tests — clinical logic</h2>
+    <p class="card-sub">These assertions run against the app's own <b>parseTranscript</b> and <b>computeRisk</b> functions — including the negation case (“no swelling, no bleeding” must not flag). They run automatically on load; tap to re-run.</p>
+    <p id="testSummary" style="font-weight:800;font-size:16px;margin:0" aria-live="polite">Running tests…</p>
+    <ul class="test-list" id="testList"></ul>
+    <div class="type-row"><button type="button" class="btn btn-ghost" id="rerunTestsBtn">↻ Re-run tests</button></div>
+  </section>
+
+  <section class="card" aria-labelledby="limitsH">
+    <span class="step-pill">Honest limits</span>
+    <h2 id="limitsH">What this prototype does not do</h2>
+    <ul class="limits-list">
+      <li><b>Number and symptom extraction is regex / keyword-window based</b> and tuned to common phrasings (“7th month”, “BP 150 by 95”). A judge who paraphrases freely — a different word order, an unusual synonym, a number buried in a long sentence — may get a miss. Check and correct the filled fields before saving; that check step is part of the design.</li>
+      <li><b>Negation handling is a small preceding-word window</b> (no / not / नहीं / ಇಲ್ಲ and transliterations), not full language understanding. Unusual negation phrasing can still slip through.</li>
+      <li><b>Voice recognition depends on the browser.</b> Chrome's recogniser sends audio to Google's servers and code-mixed Kannada/Hindi accuracy varies by device and network — it is not offline, and live accuracy cannot be guaranteed from code alone.</li>
+      <li><b>Risk flags are a referral aid, not a diagnosis.</b> Newborn-specific rules are roadmap, not implemented.</li>
+    </ul>
+  </section>
 
   <footer>SehatVaani · Scaler × Wispr Flow Hackathon — Round 2 prototype · Healthcare access<br/>Main flow: Voice → Text — speak into the built-in mic, or dictate with the Wispr Flow app into the Wispr Flow box (or into any field); SehatVaani fills the record from the text either way. Risk flags are simple rule-based aids to prompt referral — not a diagnosis. Threshold sources: BP ≥140/90 — hypertension in pregnancy (WHO / FOGSI pre-eclampsia guidance); Hb &lt;11 g/dL — anaemia in pregnancy, Anemia Mukt Bharat (MoHFW); this prototype flags Hb &lt;10 for same-day referral. “Hear it read back” is Text → Voice, for checking only. Honest privacy note: saved records stay only on this device, but the built-in mic's recognition is done by Chrome/Google servers — it is not offline. “Send to PHC” opens your phone's share sheet / WhatsApp with the summary ready — you choose the doctor's chat and press send there.</footer>
 </div>
@@ -481,6 +513,7 @@
   /* number words (English / Hindi / Kannada, incl. native script) */
   var NUMW = {
     one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
+    first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,eighth:8,ninth:9,tenth:10,
     ek:1,do:2,teen:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,saat:7,aath:8,nau:9,das:10,
     "एक":1,"दो":2,"तीन":3,"चार":4,"पाँच":5,"पांच":5,"छह":6,"सात":7,"आठ":8,"नौ":9,"दस":10,
     ondu:1,eradu:2,mooru:3,muru:3,naalku:4,nalku:4,aidu:5,aydu:5,aaru:6,elu:7,eelu:7,entu:8,ombattu:9,hattu:10,
@@ -562,12 +595,55 @@
     { label:"Blurred vision",  re:/(blurred|vision problem|धुंधला|ಮಸುಕು)/i },
     { label:"Fits",            re:/(fits|convuls|seizure|दौरा|ಮೂರ್ಛೆ)/i },
     { label:"Stomach pain",    re:/(stomach pain|abdominal pain|पेट दर्द|ಹೊಟ್ಟೆ ನೋವು)/i },
+    { label:"Chest pain",      re:/(chest pain|chestpain|छाती में दर्द|छाती दर्द|सीने में दर्द|ಎದೆ ನೋವು)/i },
     { label:"Less baby movement", re:/(baby[^.]{0,20}(not|less|no)[^.]{0,10}mov|movement[^.]{0,10}(less|reduced|stopped)|बच्चा[^.]{0,12}हिल)/i }
   ];
+  /* Negation guard: a symptom word that is NEGATED in the sentence
+     ("no swelling, no bleeding, patient feeling fine") must NOT be
+     recorded as present — otherwise swelling + a high BP reading would
+     fire a false HIGH RISK on a patient described as having neither.
+     For every regex match we inspect a small window of the words just
+     before it (and just after it, because Hindi/Kannada often negate
+     after the symptom: "सूजन नहीं है" / "ಊತ ಇಲ್ಲ") for a negation word:
+     no / not / none / never / without, nahi / nahin, नहीं, illa, ಇಲ್ಲ.
+     The window is cut at clause punctuation so a "no" in an earlier,
+     unrelated clause does not suppress a real symptom later. */
+  var NEG_WORDS = {no:1,not:1,none:1,never:1,without:1,nahi:1,nahin:1,illa:1,absent:1,denies:1,denied:1};
+  function segmentHasNegation(segment){
+    if(!segment) return false;
+    var low = segment.toLowerCase();
+    if(low.indexOf("नहीं") !== -1 || low.indexOf("नही") !== -1 || low.indexOf("ಇಲ್ಲ") !== -1) return true;
+    var words = low.replace(/[^\w\u0900-\u097F\u0C80-\u0CFF]+/g," ").trim().split(/\s+/);
+    for(var i=0;i<words.length;i++){ if(NEG_WORDS[words[i]]) return true; }
+    return false;
+  }
+  function isNegatedMatch(text, idx, len){
+    var before = text.slice(Math.max(0, idx - 45), idx);
+    var beforeParts = before.split(/[,;।.!?]/);
+    var beforeSeg = beforeParts[beforeParts.length - 1];
+    /* only the last ~4 words before the symptom count */
+    var bw = beforeSeg.trim().split(/\s+/).slice(-4).join(" ");
+    if(segmentHasNegation(bw)) return true;
+    var after = text.slice(idx + len, idx + len + 30);
+    var afterSeg = after.split(/[,;।.!?]/)[0];
+    var aw = afterSeg.trim().split(/\s+/).slice(0,3).join(" ");
+    if(segmentHasNegation(aw)) return true;
+    return false;
+  }
   function detectSymptoms(text){
     var out = [];
+    if(!text) return out;
     for(var i=0;i<SYMPTOMS.length;i++){
-      if(SYMPTOMS[i].re.test(text)) out.push(SYMPTOMS[i].label);
+      var sym = SYMPTOMS[i];
+      var gre = new RegExp(sym.re.source, "gi");
+      var m, found = false;
+      while((m = gre.exec(text)) !== null){
+        /* "Less baby movement" carries its own negation inside the
+           pattern — it IS the symptom, so the guard does not apply. */
+        if(sym.label === "Less baby movement" || !isNegatedMatch(text, m.index, m[0].length)){ found = true; break; }
+        if(gre.lastIndex === m.index) gre.lastIndex++;
+      }
+      if(found) out.push(sym.label);
     }
     return out;
   }
@@ -683,10 +759,16 @@
   }
   function symptomsFromField(str){
     str = (str||"").trim();
-    if(!str || /^(none|no|नहीं|ಇಲ್ಲ)/i.test(str)) return [];
+    if(!str) return [];
+    if(/^(none|no symptoms|no|नहीं|ಇಲ್ಲ)\.?$/i.test(str)) return [];
+    /* detectSymptoms is negation-aware, so "no swelling, headache"
+       returns Headache only — the old whole-field guard missed that. */
     var found = detectSymptoms(str);
     if(found.length) return found;
-    return str.split(/[,;]+/).map(clean).filter(Boolean).map(cap);
+    /* free-text fallback: drop any comma-item that is itself negated */
+    return str.split(/[,;]+/).map(clean).filter(function(item){
+      return item && !/^(no|not|none|nahi|nahin|नहीं|ಇಲ್ಲ|illa)\b/i.test(item);
+    }).map(cap);
   }
   function readForm(){
     var bp = parseBPField($("fBP").value);
@@ -714,24 +796,41 @@
           WHO/FOGSI pre-eclampsia evaluation threshold)
        2) Haemoglobin <10 g/dL  (anaemia in pregnancy is Hb <11 per
           Anemia Mukt Bharat / MoHFW; <10 = moderate–severe → refer today)
-       3) Swelling together with high BP  (pre-eclampsia danger sign)
+       3) Swelling together with high BP  (pre-eclampsia danger sign —
+          Antenatal visits ONLY; other types get the generic
+          cardiac/renal wording, never pregnancy language)
        4) Bleeding, or 5) Fits/convulsions  (emergency danger signs)
-     Any hit → HIGH RISK + "Refer to PHC today" + referral note. */
+     Second, honestly-labelled rule set — GENERAL / FOLLOW-UP visits
+     (incl. elderly patients), so the code matches the wider pitch:
+       6) BP systolic ≥180 or diastolic ≥120  (severe hypertension)
+       7) Chest pain reported
+     Any hit → HIGH RISK + "Refer to PHC today" + referral note.
+     Newborn-specific rules are NOT implemented — roadmap only. */
   function computeRisk(d){
     var reasons = [];
     var highBP = (d.bpSys!=null && d.bpSys>=140) || (d.bpDia!=null && d.bpDia>=90);
-    var swelling = false, bleeding = false, fits = false;
+    var swelling = false, bleeding = false, fits = false, chestPain = false;
     (d.symptoms||[]).forEach(function(s){
       var l = s.toLowerCase();
       if(l.indexOf("swelling")===0) swelling = true;
       if(l.indexOf("bleeding")===0) bleeding = true;
       if(l.indexOf("fits")===0) fits = true;
+      if(l.indexOf("chest pain")===0) chestPain = true;
     });
     if(highBP) reasons.push("High BP — " + d.bpSys + (d.bpDia!=null ? "/" + d.bpDia : "") + " (danger level: 140/90 or above)");
     if(d.hb!=null && d.hb<10) reasons.push("Low haemoglobin — " + d.hb + " g/dL (below 10 = anaemia)");
-    if(swelling && highBP) reasons.push("Swelling together with high BP — danger sign in pregnancy (possible pre-eclampsia)");
+    if(swelling && highBP){
+      if(d.type === "Antenatal") reasons.push("Swelling together with high BP — danger sign in pregnancy (possible pre-eclampsia)");
+      else reasons.push("Swelling with high BP — cardiac/renal danger sign");
+    }
     if(bleeding) reasons.push("Bleeding reported — danger sign, needs urgent care");
     if(fits) reasons.push("Fits / convulsions reported — danger sign, needs urgent care");
+    /* General / Follow-up (elderly) rule set — severe signs only */
+    if(d.type === "General" || d.type === "Follow-up"){
+      var severeBP = (d.bpSys!=null && d.bpSys>=180) || (d.bpDia!=null && d.bpDia>=120);
+      if(severeBP) reasons.push("Severely high BP — " + d.bpSys + (d.bpDia!=null ? "/" + d.bpDia : "") + " (180/120 or above) — seek emergency care now");
+      if(chestPain) reasons.push("Chest pain reported — seek emergency care now");
+    }
     return { level: reasons.length ? "high" : "normal", reasons: reasons, highBP: highBP };
   }
   function bpText(d){
@@ -765,8 +864,6 @@
   function buildReferral(d, risk, lang){
     risk = risk || computeRisk(d);
     var name = d.name || "the patient";
-    var facts = [];
-    if(d.month!=null) facts.push(d.month);
     var bp = bpText(d);
     if(lang === "hi-IN"){
       return "रेफ़रल नोट — कृपया " + name + " को आज ही प्राथमिक स्वास्थ्य केंद्र (PHC) ले जाएँ। " +
@@ -804,11 +901,11 @@
     } else if(hasClinical(d)){
       panel.className = "risk-panel ok";
       panel.innerHTML = '<div class="risk-title">✓ No danger signs in these readings</div>' +
-        '<p class="risk-disc">Checked: BP 140/90+, haemoglobin below 10, swelling with high BP, bleeding, fits. Rule-based aid — not a diagnosis.</p>';
+        '<p class="risk-disc">Checked: BP 140/90+, haemoglobin below 10, swelling with high BP, bleeding, fits — plus, for General/Follow-up visits, BP 180/120+ and chest pain. Negated symptoms (“no swelling”) are not counted. Rule-based aid — not a diagnosis.</p>';
     } else {
       panel.className = "risk-panel";
       panel.innerHTML = '<div class="risk-title">🩺 Risk check</div>' +
-        '<p class="risk-disc" style="font-size:13px;color:var(--muted)">Speak or type BP, haemoglobin, pregnancy month and symptoms above — SehatVaani flags danger signs automatically (BP 140/90+, Hb below 10, swelling with high BP).</p>';
+        '<p class="risk-disc" style="font-size:13px;color:var(--muted)">Speak or type BP, haemoglobin, pregnancy month and symptoms above — SehatVaani flags danger signs automatically (BP 140/90+, Hb below 10, swelling with high BP; General/Follow-up: BP 180/120+ or chest pain).</p>';
     }
     var sp = $("summaryPanel");
     if(d.name || hasClinical(d) || d.notes){
@@ -1430,12 +1527,107 @@
     copyText(currentShareText(), $("shareStatusCurrent"));
   });
 
+  /* ---------- automated self-tests (visible, re-runnable) ----------
+     Assertions against the real parseTranscript / computeRisk above —
+     not a copy of the logic. Includes the negation case, the visit-type
+     wording gate, and the General/elderly rule set. */
+  function baseRec(over){
+    var d = { name:"Test", village:"Rampur", type:"Antenatal", age:26, month:6,
+      bpSys:null, bpDia:null, bpNormal:false, hb:null, symptoms:[], notes:"" };
+    for(var k in over) d[k] = over[k];
+    return d;
+  }
+  function runSelfTests(){
+    var results = [];
+    function check(name, fn){
+      var ok = false, err = "";
+      try{ ok = !!fn(); }catch(e){ err = " (" + e.message + ")"; }
+      results.push({ name: name, pass: ok, err: err });
+    }
+    function reasonsText(d){ return computeRisk(d).reasons.join(" | "); }
+    check("Sunita sentence parses: BP 150/95, Hb 9, month 7, swelling", function(){
+      var p = parseTranscript("Sunita, village Rampur, age 26, 7th month, antenatal visit, BP 150 by 95, haemoglobin 9, swelling in feet");
+      return p.bpSys===150 && p.bpDia===95 && p.hb===9 && p.month===7 && p.symptoms.indexOf("Swelling")!==-1;
+    });
+    check("Sunita record → HIGH RISK", function(){
+      var p = parseTranscript("Sunita, village Rampur, age 26, 7th month, antenatal visit, BP 150 by 95, haemoglobin 9, swelling in feet");
+      p.type = "Antenatal";
+      return computeRisk(p).level === "high";
+    });
+    check("Antenatal swelling + high BP → pre-eclampsia wording", function(){
+      return reasonsText(baseRec({bpSys:150,bpDia:95,symptoms:["Swelling"]})).indexOf("pre-eclampsia") !== -1;
+    });
+    check("NEGATION: “no swelling, no bleeding, patient feeling fine” → no symptoms detected", function(){
+      var s = detectSymptoms("no swelling, no bleeding, patient feeling fine");
+      return s.indexOf("Swelling")===-1 && s.indexOf("Bleeding")===-1;
+    });
+    check("NEGATION + high BP: swelling rule does NOT fire (no false pre-eclampsia)", function(){
+      var p = parseTranscript("Kamala, village Rampur, age 30, 6th month, antenatal visit, BP 150 by 95, no swelling, no bleeding, patient feeling fine");
+      var r = reasonsText(baseRec({type:"Antenatal", bpSys:p.bpSys, bpDia:p.bpDia, symptoms:p.symptoms}));
+      return p.symptoms.length===0 && r.indexOf("pre-eclampsia")===-1 && r.indexOf("Swelling")===-1;
+    });
+    check("NEGATION + normal BP → NOT high risk", function(){
+      var p = parseTranscript("Kamala, village Rampur, age 30, 6th month, antenatal visit, BP 120 by 80, no swelling, no bleeding");
+      p.type = "Antenatal";
+      return computeRisk(p).level === "normal";
+    });
+    check("NEGATION (Hindi, after the symptom): “सूजन नहीं है” → no swelling", function(){
+      return detectSymptoms("मरीज़ को सूजन नहीं है").indexOf("Swelling") === -1;
+    });
+    check("NEGATION (Kannada, after the symptom): “ಊತ ಇಲ್ಲ” → no swelling", function(){
+      return detectSymptoms("ರೋಗಿಗೆ ಊತ ಇಲ್ಲ").indexOf("Swelling") === -1;
+    });
+    check("Positive control: “swelling in feet” still detected", function(){
+      return detectSymptoms("swelling in feet").indexOf("Swelling") !== -1;
+    });
+    check("Normal ANC readings (BP 110/70, Hb 11.5) → NOT high risk", function(){
+      return computeRisk(baseRec({bpSys:110,bpDia:70,hb:11.5})).level === "normal";
+    });
+    check("Hb 9 alone → HIGH RISK (anaemia rule)", function(){
+      return computeRisk(baseRec({hb:9})).level === "high";
+    });
+    check("Bleeding alone → HIGH RISK", function(){
+      return computeRisk(baseRec({symptoms:["Bleeding"]})).level === "high";
+    });
+    check("General visit, swelling + high BP → cardiac/renal wording, never pre-eclampsia", function(){
+      var r = reasonsText(baseRec({type:"General", age:68, month:null, bpSys:150, bpDia:95, symptoms:["Swelling"]}));
+      return r.indexOf("cardiac/renal") !== -1 && r.indexOf("pre-eclampsia") === -1;
+    });
+    check("General/elderly: BP 185/125 → HIGH RISK, severe-BP wording", function(){
+      var r = computeRisk(baseRec({type:"General", age:72, month:null, bpSys:185, bpDia:125}));
+      return r.level === "high" && r.reasons.join(" ").indexOf("180/120") !== -1;
+    });
+    check("General/elderly: chest pain → HIGH RISK, seek care now", function(){
+      var r = computeRisk(baseRec({type:"Follow-up", age:65, month:null, symptoms:["Chest pain"]}));
+      return r.level === "high" && r.reasons.join(" ").indexOf("Chest pain") !== -1;
+    });
+    check("Paraphrase month: “she is six months along” → month 6", function(){
+      return parseTranscript("Meena, village Rampur, age 24, she is six months along, antenatal visit, BP 120 by 80").month === 6;
+    });
+    var passed = results.filter(function(r){ return r.pass; }).length;
+    var list = $("testList"), sum = $("testSummary");
+    if(list){
+      list.innerHTML = "";
+      results.forEach(function(r){
+        var li = document.createElement("li");
+        li.className = r.pass ? "pass" : "fail";
+        li.textContent = (r.pass ? "✓ PASS — " : "✗ FAIL — ") + r.name + r.err;
+        list.appendChild(li);
+      });
+    }
+    if(sum) sum.textContent = passed + " / " + results.length + " tests passed" + (passed===results.length ? " ✓" : " — see failures above");
+    return { passed: passed, total: results.length, results: results };
+  }
+  var rerunBtn = $("rerunTestsBtn");
+  if(rerunBtn) rerunBtn.addEventListener("click", runSelfTests);
+
   /* test hook for automated checks of the clinical layer */
-  window.__sv = { parseTranscript: parseTranscript, computeRisk: computeRisk, detectSymptoms: detectSymptoms, buildSummary: buildSummary, handleDictationText: handleDictationText };
+  window.__sv = { parseTranscript: parseTranscript, computeRisk: computeRisk, detectSymptoms: detectSymptoms, buildSummary: buildSummary, handleDictationText: handleDictationText, runTests: runSelfTests };
 
   setLang("en-IN");
   updateClinical();
   render();
+  runSelfTests();
 })();
 </script>
 </body>

@@ -438,7 +438,7 @@
     <h2 id="limitsH">What this prototype does not do</h2>
     <ul class="limits-list">
       <li><b>Number and symptom extraction is regex / keyword-window based</b> and tuned to common phrasings (“7th month”, “BP 150 by 95”). A judge who paraphrases freely — a different word order, an unusual synonym, a number buried in a long sentence — may get a miss. Check and correct the filled fields before saving; that check step is part of the design.</li>
-      <li><b>Negation handling is a small preceding-word window</b> (no / not / नहीं / ಇಲ್ಲ and transliterations), not full language understanding. Unusual negation phrasing can still slip through.</li>
+      <li><b>Negation handling is a small word window, not full language understanding.</b> The window is cut at clause punctuation and at contrastive words like “but”, so “no history of fits but swelling noted” keeps the swelling — but an unusual negation phrasing, or a long comma-free sentence mixing several clauses, can still slip through in either direction. Always read the filled symptoms before saving.</li>
       <li><b>Voice recognition depends on the browser.</b> Chrome's recogniser sends audio to Google's servers and code-mixed Kannada/Hindi accuracy varies by device and network — it is not offline, and live accuracy cannot be guaranteed from code alone.</li>
       <li><b>Risk flags are a referral aid, not a diagnosis.</b> Newborn-specific rules are roadmap, not implemented.</li>
     </ul>
@@ -606,28 +606,80 @@
      before it (and just after it, because Hindi/Kannada often negate
      after the symptom: "सूजन नहीं है" / "ಊತ ಇಲ್ಲ") for a negation word:
      no / not / none / never / without, nahi / nahin, नहीं, illa, ಇಲ್ಲ.
-     The window is cut at clause punctuation so a "no" in an earlier,
-     unrelated clause does not suppress a real symptom later. */
+     Scope limiters, so a negation in an UNRELATED clause cannot
+     suppress a real symptom (a false negative — a missed danger sign):
+       1) The window is cut at clause punctuation AND at contrastive
+          conjunctions (but / however / yet / whereas / while …):
+          in "no history of fits but swelling noted", everything from
+          "but" on is a new clause, so the "no" never reaches "swelling".
+       2) If another symptom word sits between the negation and this
+          match, the negation was spent on THAT symptom ("no fits …
+          swelling"), unless the match is joined to it by "or"/"nor",
+          which extends one negation across a list ("no swelling or
+          bleeding" negates both).
+       3) In the after-window, an assertion word (noted / present /
+          seen / observed / reported) before the negation closes this
+          symptom's clause: "swelling noted no bleeding" keeps the
+          swelling — the "no" belongs to the bleeding. */
   var NEG_WORDS = {no:1,not:1,none:1,never:1,without:1,nahi:1,nahin:1,illa:1,absent:1,denies:1,denied:1};
-  function segmentHasNegation(segment){
-    if(!segment) return false;
-    var low = segment.toLowerCase();
-    if(low.indexOf("नहीं") !== -1 || low.indexOf("नही") !== -1 || low.indexOf("ಇಲ್ಲ") !== -1) return true;
-    var words = low.replace(/[^\w\u0900-\u097F\u0C80-\u0CFF]+/g," ").trim().split(/\s+/);
-    for(var i=0;i<words.length;i++){ if(NEG_WORDS[words[i]]) return true; }
+  var CLAUSE_BREAK_WORDS = {but:1,however:1,yet:1,whereas:1,while:1,although:1,though:1,except:1};
+  var ASSERT_WORDS = {noted:1,present:1,seen:1,observed:1,found:1,reported:1,detected:1};
+  var SYMPTOM_STEMS = ["swelling","swollen","bleeding","fever","headache","fits","convuls","seizure","dizz","chest","stomach","abdominal","blurred","vision","सूजन","रक्तस्राव","बुखार","सिरदर्द","दौरा","ಊತ","ರಕ್ತಸ್ರಾವ","ಜ್ವರ","ತಲೆನೋವು","ಮೂರ್ಛೆ"];
+  function isNegWord(w){
+    return !!NEG_WORDS[w] || w.indexOf("नहीं") !== -1 || w.indexOf("नही") !== -1 || w.indexOf("ಇಲ್ಲ") !== -1;
+  }
+  function wordHasSymptomStem(w){
+    for(var i=0;i<SYMPTOM_STEMS.length;i++){ if(w.indexOf(SYMPTOM_STEMS[i]) !== -1) return true; }
     return false;
   }
+  function tokenize(segment){
+    if(!segment) return [];
+    var words = segment.toLowerCase().replace(/[^\w\u0900-\u097F\u0C80-\u0CFF]+/g," ").trim().split(/\s+/);
+    return words.filter(function(w){ return !!w; });
+  }
+  function lastNegIndex(words){
+    for(var i=words.length-1;i>=0;i--){ if(isNegWord(words[i])) return i; }
+    return -1;
+  }
   function isNegatedMatch(text, idx, len){
+    /* --- words before the match --- */
     var before = text.slice(Math.max(0, idx - 45), idx);
     var beforeParts = before.split(/[,;।.!?]/);
-    var beforeSeg = beforeParts[beforeParts.length - 1];
+    var bwAll = tokenize(beforeParts[beforeParts.length - 1]);
+    /* limiter 1: cut at the last contrastive conjunction */
+    var cut = -1;
+    for(var i=0;i<bwAll.length;i++){ if(CLAUSE_BREAK_WORDS[bwAll[i]]) cut = i; }
+    if(cut >= 0) bwAll = bwAll.slice(cut + 1);
     /* only the last ~4 words before the symptom count */
-    var bw = beforeSeg.trim().split(/\s+/).slice(-4).join(" ");
-    if(segmentHasNegation(bw)) return true;
+    var bw = bwAll.slice(-4);
+    var negB = lastNegIndex(bw);
+    if(negB !== -1){
+      /* limiter 2: a different symptom between the negation and this
+         match captures the negation — unless joined by or/nor */
+      var between = bw.slice(negB + 1);
+      var captured = false;
+      for(var j=0;j<between.length;j++){ if(wordHasSymptomStem(between[j])){ captured = true; break; } }
+      /* …but "or"/"nor" right before this match extends the negation
+         across the list, so the match stays negated */
+      var lastWord = bw[bw.length - 1];
+      if(lastWord === "or" || lastWord === "nor") captured = false;
+      if(!captured) return true;
+    }
+    /* --- words after the match (Hindi/Kannada negate afterwards) --- */
     var after = text.slice(idx + len, idx + len + 30);
     var afterSeg = after.split(/[,;।.!?]/)[0];
-    var aw = afterSeg.trim().split(/\s+/).slice(0,3).join(" ");
-    if(segmentHasNegation(aw)) return true;
+    var aw = tokenize(afterSeg).slice(0, 3);
+    /* a contrastive conjunction ends this symptom's clause here too */
+    for(var k=0;k<aw.length;k++){ if(CLAUSE_BREAK_WORDS[aw[k]]){ aw = aw.slice(0, k); break; } }
+    var negA = -1;
+    for(var m=0;m<aw.length;m++){ if(isNegWord(aw[m])){ negA = m; break; } }
+    if(negA !== -1){
+      /* limiter 3: assertion word or another symptom before the
+         negation means the negation scopes forwards, not back here */
+      var blocked = false;
+      for(var n=0;n<negA;n++){ if(ASSERT_WORDS[aw[n]] || wordHasSymptomStem(aw[n])){ blocked = true; break; } }
+      if(!blocked) return true;
+    }
     return false;
   }
   function detectSymptoms(text){
@@ -1579,6 +1631,23 @@
     });
     check("Positive control: “swelling in feet” still detected", function(){
       return detectSymptoms("swelling in feet").indexOf("Swelling") !== -1;
+    });
+    check("CONTRAST CLAUSE: “no history of fits but swelling noted” → swelling kept, fits negated", function(){
+      var s = detectSymptoms("no history of fits but swelling noted");
+      return s.indexOf("Swelling") !== -1 && s.indexOf("Fits") === -1;
+    });
+    check("CONTRAST CLAUSE + high BP: “no fever but swelling in feet” → swelling + high BP rule still fires", function(){
+      var p = parseTranscript("Kamala, village Rampur, age 30, 6th month, antenatal visit, BP 150 by 95, no fever but swelling in feet");
+      var r = reasonsText(baseRec({type:"Antenatal", bpSys:p.bpSys, bpDia:p.bpDia, symptoms:p.symptoms}));
+      return p.symptoms.indexOf("Swelling") !== -1 && p.symptoms.indexOf("Fever") === -1 && r.indexOf("pre-eclampsia") !== -1;
+    });
+    check("AFTER-WINDOW: “swelling noted no bleeding” (no comma) → swelling kept, bleeding negated", function(){
+      var s = detectSymptoms("swelling noted no bleeding");
+      return s.indexOf("Swelling") !== -1 && s.indexOf("Bleeding") === -1;
+    });
+    check("SHARED NEGATION: “no swelling or bleeding” → both still negated", function(){
+      var s = detectSymptoms("no swelling or bleeding");
+      return s.indexOf("Swelling") === -1 && s.indexOf("Bleeding") === -1;
     });
     check("Normal ANC readings (BP 110/70, Hb 11.5) → NOT high risk", function(){
       return computeRisk(baseRec({bpSys:110,bpDia:70,hb:11.5})).level === "normal";

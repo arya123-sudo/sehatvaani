@@ -15,7 +15,7 @@ SehatVaani lets an ASHA worker speak a home-visit record in Kannada, Hindi or En
 
 ## Try it — demo sentence
 
-> "Sunita, age 26, 7th month pregnancy, BP 150/95 hai, pairon mein soojan hai, pichli baar haemoglobin 9 tha"
+> "Sunita, age 26, 7th month pregnancy, BP 150/95 hai, pairon mein soojan hai, haemoglobin 9 hai"
 
 Expected result: all clinical fields filled, **HIGH RISK** with all three reasons (high BP, swelling with high BP, low haemoglobin), summary ending "Action: Refer to PHC today".
 

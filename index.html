@@ -1,0 +1,1296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>SehatVaani Prototype</title>
+<style>
+  :root{
+    --bg:#f7f8f5; --surface:#ffffff; --surface2:#eef3ee; --ink:#14231a; --muted:#4a5a4f;
+    --line:#cbd8cd; --green:#0b5d3b; --green2:#0a4a30; --amber:#b45309; --amber-bg:#fef3c7;
+    --red:#b42318; --red-bg:#fef2f2; --focus:#f59e0b;
+    --shadow:0 6px 24px rgba(11,93,59,.14);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0e1712; --surface:#16231b; --surface2:#1c2e22; --ink:#f2f7f3; --muted:#a9bcae;
+      --line:#334a39; --green:#2fbf71; --green2:#25a35e; --amber:#fbbf24; --amber-bg:#3a2f10;
+      --red:#fda4a0; --red-bg:#3a1a18; --shadow:0 6px 24px rgba(0,0,0,.4);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans","Noto Sans Kannada","Noto Sans Devanagari",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.45}
+  button,input,select,textarea{font:inherit}
+  button,[role="button"],select,input,textarea{min-height:48px}
+  :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+  .wrap{max-width:680px;margin:0 auto;padding:16px 16px 40px}
+  /* prototype banner */
+  .proto{border:2px solid var(--amber);background:var(--amber-bg);border-radius:12px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start}
+  .proto strong{font-size:15px}
+  .proto p{margin:2px 0 0;font-size:14px;color:var(--ink)}
+  .proto .dot{font-size:22px;line-height:1}
+  /* voice unavailable banner — shown prominently, never a quiet fallback */
+  .voice-banner{display:none;margin-top:12px;border:3px solid var(--red);background:var(--red-bg);border-radius:14px;padding:14px 16px}
+  .voice-banner.show{display:block}
+  .voice-banner strong{display:block;font-size:17px;color:var(--red);line-height:1.3}
+  .voice-banner p{margin:6px 0 0;font-size:15px;color:var(--ink)}
+  .voice-banner p b{color:var(--red)}
+  /* language picker */
+  .section-label{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+  .langs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .lang-btn{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 6px;cursor:pointer;text-align:center}
+  .lang-btn .native{display:block;font-size:20px;font-weight:800;line-height:1.2}
+  .lang-btn .code{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:2px}
+  .lang-btn[aria-pressed="true"]{border-color:var(--green);background:var(--surface2);box-shadow:inset 0 0 0 1px var(--green)}
+  .lang-btn[aria-pressed="true"] .code{color:var(--green)}
+  /* mic hero — THE main flow: Voice → Text */
+  .hero{background:var(--surface);border:2px solid var(--green);border-radius:20px;padding:22px 16px 18px;margin-top:14px;text-align:center;box-shadow:var(--shadow)}
+  .flow-badge{display:inline-flex;align-items:center;gap:8px;background:var(--green);color:#fff;font-weight:900;font-size:15px;letter-spacing:.04em;padding:8px 16px;border-radius:999px;line-height:1}
+  @media (prefers-color-scheme: dark){ .flow-badge{color:#08130d} }
+  .flow-badge .arr{font-size:18px}
+  .hero h1{font-size:24px;margin:12px 0 4px;line-height:1.25}
+  .hero .sub{margin:0;color:var(--ink);font-size:16px;font-weight:600}
+  .hero .sub span{color:var(--muted);font-weight:400}
+  .flow-steps{display:flex;align-items:stretch;justify-content:center;gap:6px;margin:16px auto 2px;max-width:520px}
+  .flow-step{flex:1;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:8px 4px}
+  .flow-step .fs-icon{display:block;font-size:22px;line-height:1.1}
+  .flow-step .fs-num{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--green);text-transform:uppercase;margin-top:2px}
+  .flow-step .fs-label{display:block;font-size:13px;font-weight:700;line-height:1.25;margin-top:1px}
+  .flow-arrow{align-self:center;font-size:20px;font-weight:900;color:var(--green);flex:0 0 auto}
+  .mic-wrap{display:flex;justify-content:center;padding:18px 0 8px}
+  .mic-btn{width:156px;height:156px;border-radius:50%;border:none;background:var(--green);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 10px 28px rgba(11,93,59,.35);position:relative}
+  .mic-btn:active{transform:scale(.97)}
+  .mic-btn .mic-icon{font-size:56px;line-height:1}
+  .mic-btn .mic-label{font-size:16px;font-weight:800}
+  .mic-btn:disabled{cursor:not-allowed}
+  .mic-btn.listening{background:var(--red)}
+  @media (prefers-color-scheme: dark){ .mic-btn.listening{background:#c0392b} }
+  .mic-btn.listening::after{content:"";position:absolute;inset:-12px;border-radius:50%;border:3px solid currentColor;opacity:.35;animation:pulse 1.2s ease-out infinite}
+  @keyframes pulse{0%{transform:scale(.92);opacity:.5}100%{transform:scale(1.12);opacity:0}}
+  @media (prefers-reduced-motion: reduce){ .mic-btn.listening::after{animation:none} }
+  .status{font-size:16px;font-weight:700;min-height:24px;margin:6px 0 0}
+  .status.listening{color:var(--red)}
+  .hint{font-size:14px;color:var(--muted);margin:8px auto 0;max-width:52ch}
+  .hint b{color:var(--ink)}
+  .transcript-box{margin-top:14px;text-align:left;background:var(--surface);border:2px solid var(--green);border-radius:12px;padding:12px 14px;min-height:72px}
+  .transcript-box .t-label{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--green);display:flex;align-items:center;gap:6px}
+  .transcript-box .t-text{font-size:17px;margin-top:4px;white-space:pre-wrap;word-break:break-word}
+  .transcript-box .t-text:empty::before{content:"Your spoken words will appear here as text…";color:var(--muted)}
+  .or-line{display:flex;align-items:center;gap:10px;margin:18px 0 0;color:var(--muted);font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+  .or-line::before,.or-line::after{content:"";flex:1;border-top:1.5px solid var(--line)}
+  /* Wispr Flow dictation panel — a real, always-visible input path */
+  .wispr-panel{margin-top:14px;text-align:left;background:var(--surface2);border:2px solid var(--ink);border-radius:14px;padding:14px}
+  .wispr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wispr-badge{background:var(--ink);color:var(--bg);font-weight:900;font-size:12px;letter-spacing:.06em;padding:5px 10px;border-radius:999px;line-height:1}
+  .wispr-panel h2{font-size:17px;margin:0}
+  .wispr-panel .w-sub{margin:8px 0 0;font-size:14px;color:var(--ink)}
+  .wispr-panel .w-sub b{color:var(--green)}
+  .wispr-steps{margin:10px 0 0;padding-left:20px;font-size:14px}
+  .wispr-steps li{margin:3px 0}
+  .wispr-panel textarea{width:100%;border:2px solid var(--green);border-radius:10px;padding:12px;background:var(--surface);color:var(--ink);font-size:17px;min-height:96px;resize:vertical;margin-top:12px}
+  .wispr-status{font-size:14px;font-weight:700;min-height:21px;margin:8px 0 0;color:var(--muted)}
+  .wispr-status.got{color:var(--green)}
+  .wispr-panel .type-row .btn-primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  /* unsupported / typing fallback — backup only, clearly labelled */
+  .fallback{display:none;margin-top:14px;border:2px dashed var(--line);background:var(--surface2);border-radius:14px;padding:14px;text-align:left}
+  .fallback.show{display:block}
+  .fallback h2{font-size:16px;margin:0 0 6px}
+  .fallback p{margin:0 0 10px;font-size:14px;color:var(--muted)}
+  .fallback p b{color:var(--ink)}
+  .fallback textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);color:var(--ink);font-size:16px;min-height:84px;resize:vertical}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;border:2px solid transparent;padding:12px 18px;font-weight:800;font-size:16px;cursor:pointer;min-height:52px}
+  .btn-primary{background:var(--green);color:#fff;width:100%}
+  @media (prefers-color-scheme: dark){ .btn-primary{color:#08130d} }
+  .btn-primary:active{background:var(--green2)}
+  .btn-ghost{background:var(--surface);border-color:var(--line);color:var(--ink)}
+  .btn-danger{background:transparent;border-color:var(--line);color:var(--red)}
+  .btn-confirm{background:var(--amber);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-confirm{color:#1a1206} }
+  .type-row{margin-top:10px}
+  .type-row .btn-primary{background:var(--surface);color:var(--ink);border-color:var(--line)}
+  /* form */
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:14px}
+  .step-pill{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--green);background:var(--surface2);border:1.5px solid var(--green);border-radius:999px;padding:4px 10px;margin-bottom:8px}
+  .card h2{font-size:19px;margin:0 0 4px}
+  .card .card-sub{margin:0 0 12px;color:var(--muted);font-size:14px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+  .field-row{display:flex;gap:8px;align-items:stretch}
+  .field-row input,.field-row textarea,.field-row select{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);color:var(--ink);font-size:17px}
+  .field-row textarea{min-height:76px;resize:vertical}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field-mic{flex:0 0 52px;width:52px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface2);color:var(--green);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .field-mic.rec{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;min-height:48px}
+  .chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ .chip[aria-pressed="true"]{color:#08130d} }
+  /* clinical risk panel */
+  .risk-panel{border:2px solid var(--line);background:var(--surface2);border-radius:14px;padding:14px;margin:2px 0 14px}
+  .risk-panel.high{border:3px solid var(--red);background:var(--red-bg)}
+  .risk-panel.ok{border-color:var(--green)}
+  .risk-title{font-size:17px;font-weight:900;line-height:1.3}
+  .risk-panel.high .risk-title{color:var(--red);font-size:21px}
+  .risk-panel.ok .risk-title{color:var(--green)}
+  .risk-reasons{margin:8px 0 0;padding-left:20px;font-size:15px}
+  .risk-reasons li{margin:2px 0}
+  .risk-disc{font-size:12px;color:var(--muted);margin:8px 0 0}
+  /* doctor summary + referral */
+  .summary-panel{border:2px solid var(--green);background:var(--surface);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+  .summary-panel .t-label{font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--green);display:block}
+  .summary-panel p{font-size:15px;margin:6px 0 0;white-space:pre-wrap;word-break:break-word}
+  .referral-wrap{margin-top:12px;border-top:1.5px dashed var(--line);padding-top:10px}
+  .referral-wrap .t-label{color:var(--red)}
+  /* confirm step */
+  .confirm-box{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--surface2);margin-bottom:14px}
+  .confirm-row{display:flex;gap:8px;flex-wrap:wrap}
+  .confirm-row .btn{flex:1 1 200px}
+  .confirm-status{font-size:15px;font-weight:700;min-height:22px;margin:10px 0 0}
+  .save-note{font-size:13px;color:var(--muted);text-align:center;margin:8px 0 0}
+  .saved-flash{display:none;margin-top:10px;background:var(--surface2);border:1.5px solid var(--green);color:var(--green);font-weight:700;border-radius:10px;padding:10px 12px;text-align:center;font-size:15px}
+  .saved-flash.show{display:block}
+  /* visits list */
+  .visits-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:26px}
+  .visits-head h2{font-size:20px;margin:0}
+  .visits-head .count{font-size:14px;color:var(--muted);font-weight:600}
+  .visits-note{font-size:13px;color:var(--muted);margin:4px 0 0}
+  .visit{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px}
+  .visit.high-risk{border:2px solid var(--red)}
+  .visit-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .visit-name{font-size:18px;font-weight:800}
+  .badge{font-size:11px;font-weight:800;letter-spacing:.05em;padding:4px 8px;border-radius:999px}
+  .badge-sample{background:var(--amber-bg);border:1.5px solid var(--amber);color:var(--amber)}
+  .badge-type{background:var(--surface2);border:1.5px solid var(--line);color:var(--ink)}
+  .badge-risk{background:var(--red-bg);border:1.5px solid var(--red);color:var(--red)}
+  .visit-meta{font-size:14px;color:var(--muted);margin-top:2px}
+  .visit-clin{font-size:15px;margin-top:6px}
+  .visit-notes{font-size:15px;margin:8px 0 0;white-space:pre-wrap;word-break:break-word}
+  .visit-risk{margin-top:10px;border:2px solid var(--red);background:var(--red-bg);border-radius:10px;padding:10px 12px;font-size:14px}
+  .visit-risk strong{color:var(--red)}
+  .visit-risk ul{margin:4px 0 0;padding-left:18px}
+  .visit-summary{margin-top:10px;background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+  .visit-summary .vs-label{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+  .visit-actions{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+  /* Listen is a small check-only control — NOT a main action */
+  .btn-listen{background:transparent;color:var(--muted);border:1.5px solid var(--line);font-size:13px;font-weight:600;min-height:44px;padding:8px 12px;border-radius:999px;flex:0 1 auto}
+  .btn-listen.speaking{background:var(--amber-bg);border-color:var(--amber);color:var(--amber)}
+  .visit-actions .btn-danger{font-size:13px;font-weight:600;min-height:44px;padding:8px 12px;border-radius:999px;flex:0 1 auto;margin-left:auto}
+  .empty{border:1.5px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--muted);font-size:15px;margin-top:10px}
+  footer{margin-top:28px;font-size:13px;color:var(--muted);text-align:center}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="proto" role="note">
+    <span class="dot" aria-hidden="true">⚠</span>
+    <div>
+      <strong>Prototype — sample data only</strong>
+      <p>This is a hackathon prototype. Do not enter any real person's health data. Records are stored only on this device.</p>
+    </div>
+  </div>
+
+  <div class="voice-banner" id="voiceBanner" role="alert">
+    <strong>⚠️ The built-in mic is not available in this browser</strong>
+    <p>The built-in Voice → Text mic needs speech recognition — <b>open this page in Chrome</b> on Android or desktop and allow microphone access. <b>You can still dictate right now with Wispr Flow:</b> use the Wispr Flow box in the green panel below — tap it, tap the Wispr Flow bubble, and speak. Wispr types the words and SehatVaani fills the record from them.</p>
+  </div>
+
+  <p class="section-label" id="langLabel">Step 1 · Choose language / ಭಾಷೆ / भाषा</p>
+  <div class="langs" role="group" aria-labelledby="langLabel">
+    <button type="button" class="lang-btn" data-lang="kn-IN" aria-pressed="false"><span class="native">ಕನ್ನಡ</span><span class="code">Kannada · kn-IN</span></button>
+    <button type="button" class="lang-btn" data-lang="hi-IN" aria-pressed="false"><span class="native">हिन्दी</span><span class="code">Hindi · hi-IN</span></button>
+    <button type="button" class="lang-btn" data-lang="en-IN" aria-pressed="true"><span class="native">English</span><span class="code">English · en-IN</span></button>
+  </div>
+
+  <section class="hero" aria-labelledby="heroH">
+    <span class="flow-badge">🎤 VOICE <span class="arr" aria-hidden="true">→</span> 📝 TEXT</span>
+    <h1 id="heroH">Speak the visit — SehatVaani types it for you</h1>
+    <p class="sub">Voice → Text is the main flow. <span>You talk, a written record appears below — with BP, haemoglobin and danger signs checked automatically. No typing needed.</span></p>
+
+    <div class="flow-steps" aria-hidden="true">
+      <div class="flow-step"><span class="fs-icon">🎤</span><span class="fs-num">Step 1</span><span class="fs-label">Speak</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step"><span class="fs-icon">📝</span><span class="fs-num">Step 2</span><span class="fs-label">Text + risk check</span></div>
+      <span class="flow-arrow">→</span>
+      <div class="flow-step"><span class="fs-icon">✓</span><span class="fs-num">Step 3</span><span class="fs-label">Confirm &amp; Save</span></div>
+    </div>
+
+    <div class="mic-wrap">
+      <button type="button" class="mic-btn" id="mainMic" aria-label="Voice to Text — start speaking a visit record">
+        <span class="mic-icon" aria-hidden="true">🎤</span>
+        <span class="mic-label" id="micLabel">Tap to speak</span>
+      </button>
+    </div>
+    <p class="status" id="micStatus" aria-live="polite">Ready</p>
+    <p class="hint" id="exampleHint"></p>
+    <div class="transcript-box" aria-live="polite">
+      <span class="t-label">✍️ Text from your voice — what SehatVaani typed</span>
+      <div class="t-text" id="transcriptText"></div>
+    </div>
+
+    <div class="or-line" aria-hidden="true">or dictate with</div>
+
+    <div class="wispr-panel" id="wisprPanel">
+      <div class="wispr-head">
+        <span class="wispr-badge">WISPR FLOW</span>
+        <h2>Dictate with Wispr Flow</h2>
+      </div>
+      <p class="w-sub">Wispr Flow is a dictation app that types into <b>any</b> app on your phone. Dictate into the box below with Wispr Flow and SehatVaani does the rest — <b>the moment the text lands here, the record below fills itself and the risk check runs.</b> No API key, no setup inside SehatVaani: Wispr Flow runs on your phone, SehatVaani receives the text.</p>
+      <ol class="wispr-steps">
+        <li><b>Tap the box below</b> so the cursor is in it.</li>
+        <li><b>Tap the Wispr Flow floating button</b> (or the Wispr mic on your keyboard) and speak the whole visit — name, village, age, month, BP, haemoglobin, symptoms.</li>
+        <li>Wispr Flow types your words into the box → <b>SehatVaani auto-fills the form and checks for danger signs.</b> Then check the numbers and save in Step 3.</li>
+      </ol>
+      <label class="sr-only" for="wisprInput">Dictate here with Wispr Flow — SehatVaani fills the record from this text</label>
+      <textarea id="wisprInput" placeholder="Tap here, then dictate with Wispr Flow… e.g. “Sunita, village Rampur, age 26, 7th month, antenatal visit, BP 150 by 95, haemoglobin 9, swelling in feet.”"></textarea>
+      <p class="wispr-status" id="wisprStatus" aria-live="polite">Waiting for dictation — tap the box and speak via Wispr Flow.</p>
+      <div class="type-row">
+        <button type="button" class="btn btn-primary" id="wisprFillBtn">Fill the form from this text ↓</button>
+      </div>
+      <p class="w-sub" style="margin-top:10px">The same box also accepts Gboard voice typing or pasted text — any text that lands here is parsed the same way. You can also dictate with Wispr Flow directly into any single box in Step 2 (name, BP, haemoglobin…) — tap that box, then dictate.</p>
+    </div>
+
+    <div class="fallback" id="fallbackBox">
+      <h2>⌨️ Backup only — plain typing, if voice is blocked</h2>
+      <p>This typing box is <b>not</b> the main flow. If you have Wispr Flow, use the <b>Wispr Flow box above</b> instead — it fills the form automatically as you dictate. Use this box only for plain typing: type the visit and tap the button — it fills the same form, with the same risk check.</p>
+      <label class="sr-only" for="typedRecord">Type the visit record (backup only)</label>
+      <textarea id="typedRecord" placeholder="e.g. Sunita, village Rampur, age 26, 7th month, antenatal visit, BP 150 by 95, haemoglobin 9, swelling in feet"></textarea>
+      <div class="type-row">
+        <button type="button" class="btn btn-primary" id="typedFillBtn">Fill the form from this typed text ↓</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="reviewH">
+    <span class="step-pill">Step 2 · Check the text + readings</span>
+    <h2 id="reviewH">Check the text SehatVaani typed</h2>
+    <p class="card-sub">This form was filled from your voice — including the clinical readings. Tap any box to correct it, tap its small 🎤 to say just that part again, or dictate straight into the box with Wispr Flow. The risk check below updates as you change the numbers.</p>
+
+    <div class="field">
+      <label for="fName">👤 Patient name</label>
+      <div class="field-row">
+        <input id="fName" type="text" autocomplete="off" placeholder="—" />
+        <button type="button" class="field-mic" data-field="fName" aria-label="Speak patient name">🎤</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="fVillage">🏠 Village</label>
+      <div class="field-row">
+        <input id="fVillage" type="text" autocomplete="off" placeholder="—" />
+        <button type="button" class="field-mic" data-field="fVillage" aria-label="Speak village name">🎤</button>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label for="fAge">🎂 Age (years)</label>
+        <div class="field-row">
+          <input id="fAge" type="text" inputmode="numeric" autocomplete="off" placeholder="—" />
+          <button type="button" class="field-mic" data-field="fAge" aria-label="Speak age">🎤</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fMonth">🤰 Pregnancy month</label>
+        <div class="field-row">
+          <input id="fMonth" type="text" inputmode="numeric" autocomplete="off" placeholder="—" />
+          <button type="button" class="field-mic" data-field="fMonth" aria-label="Speak pregnancy month">🎤</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <span id="typeLabel" style="font-size:14px;font-weight:700">🩺 Visit type</span>
+        <button type="button" class="field-mic" id="typeMic" aria-label="Speak visit type" style="flex:0 0 52px;height:48px">🎤</button>
+      </div>
+      <div class="chips" role="group" aria-labelledby="typeLabel" id="typeChips">
+        <button type="button" class="chip" data-type="Antenatal" aria-pressed="false">🤰 Antenatal</button>
+        <button type="button" class="chip" data-type="Immunisation" aria-pressed="false">💉 Immunisation</button>
+        <button type="button" class="chip" data-type="Follow-up" aria-pressed="false">🔁 Follow-up</button>
+        <button type="button" class="chip" data-type="General" aria-pressed="true">🏥 General</button>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <label for="fBP">🩸 BP (e.g. 150/95)</label>
+        <div class="field-row">
+          <input id="fBP" type="text" inputmode="numeric" autocomplete="off" placeholder="—" />
+          <button type="button" class="field-mic" data-field="fBP" aria-label="Speak blood pressure">🎤</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fHb">🩺 Haemoglobin (g/dL)</label>
+        <div class="field-row">
+          <input id="fHb" type="text" inputmode="decimal" autocomplete="off" placeholder="—" />
+          <button type="button" class="field-mic" data-field="fHb" aria-label="Speak haemoglobin">🎤</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="fSymptoms">⚠️ Symptoms / danger signs seen</label>
+      <div class="field-row">
+        <input id="fSymptoms" type="text" autocomplete="off" placeholder="e.g. Swelling, Headache — or say “none”" />
+        <button type="button" class="field-mic" data-field="fSymptoms" aria-label="Speak symptoms">🎤</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="fNotes">📝 Notes</label>
+      <div class="field-row">
+        <textarea id="fNotes" placeholder="—"></textarea>
+        <button type="button" class="field-mic" data-field="fNotes" aria-label="Speak notes">🎤</button>
+      </div>
+    </div>
+
+    <div class="risk-panel" id="riskPanel" aria-live="polite"></div>
+
+    <div class="summary-panel" id="summaryPanel" style="display:none">
+      <span class="t-label">🩺 Doctor-ready summary (English)</span>
+      <p id="doctorSummary"></p>
+      <div class="referral-wrap" id="referralWrap" style="display:none">
+        <span class="t-label">🏥 Referral note — read it out / show it at the PHC</span>
+        <p id="referralNote"></p>
+      </div>
+    </div>
+
+    <div class="confirm-box">
+      <span class="step-pill">Step 3 · Check the numbers, then save</span>
+      <p class="card-sub" style="margin-bottom:10px">A misheard number can be dangerous. First hear the numbers read back, then say <b>“Yes / Haan / Haudhu”</b> to confirm and save — or say “No” and correct them.</p>
+      <div class="confirm-row">
+        <button type="button" class="btn btn-ghost" id="readbackBtn">🔊 Hear the numbers read back</button>
+        <button type="button" class="btn btn-confirm" id="voiceConfirmBtn">🎤 Say YES to confirm &amp; save</button>
+      </div>
+      <p class="confirm-status" id="confirmStatus" aria-live="polite"></p>
+    </div>
+
+    <button type="button" class="btn btn-primary" id="saveBtn" style="font-size:18px;min-height:58px">✓ &nbsp;Save visit (tap instead)</button>
+    <p class="save-note">Saved on this device only. Nothing is uploaded.</p>
+    <div class="saved-flash" id="savedFlash" role="status">✓ Saved — see “Today's visits” below.</div>
+  </section>
+
+  <div class="visits-head">
+    <h2>Today's visits</h2>
+    <span class="count" id="visitCount"></span>
+  </div>
+  <p class="visits-note">Saved records created by speaking — with readings, risk flag and a doctor-ready summary on each. The small “Hear it read back” button only reads the record aloud so you can check it — it does not create a record.</p>
+  <div id="visitList"></div>
+  <div class="empty" id="emptyState" style="display:none">No visits yet today. Tap the big microphone above and speak your first record — Voice → Text will type it for you.</div>
+
+  <footer>SehatVaani · Scaler × Wispr Flow Hackathon — Round 2 prototype · Healthcare access<br/>Main flow: Voice → Text — speak into the built-in mic, or dictate with the Wispr Flow app into the Wispr Flow box (or into any field); SehatVaani fills the record from the text either way. Risk flags are simple rule-based aids to prompt referral — not a diagnosis. “Hear it read back” is Text → Voice, for checking only. The built-in mic works best in Chrome; Wispr Flow dictation works wherever the Wispr Flow app is installed.</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var LS_KEY = "sehatvaani_visits_v1";
+  var LS_SEEDED = "sehatvaani_seeded_v2";
+
+  var state = {
+    lang: "en-IN",
+    visitType: "General",
+    listening: false,
+    fieldListening: null,
+    speakingId: null
+  };
+
+  var EXAMPLES = {
+    "en-IN": "Try saying: <b>“Sunita, village Rampur, age 26, 7th month, antenatal visit, BP 150 by 95, haemoglobin 9, swelling in feet.”</b> — watch the 🚨 HIGH RISK flag appear.",
+    "hi-IN": "ऐसे बोलें: <b>“सुनीता, गाँव रामपुर, उम्र 26, सातवाँ महीना, गर्भावस्था जाँच, बीपी 150 बाय 95, हीमोग्लोबिन 9, पैरों में सूजन।”</b> — 🚨 HIGH RISK फ़्लैग देखें।",
+    "kn-IN": "ಹೀಗೆ ಹೇಳಿ: <b>“ಸುನೀತಾ, ಗ್ರಾಮ ರಾಂಪುರ, ವಯಸ್ಸು 26, ಏಳನೇ ತಿಂಗಳು, ಗರ್ಭಿಣಿ ತಪಾಸಣೆ, ಬಿಪಿ 150 ಬೈ 95, ಹಿಮೋಗ್ಲೋಬಿನ್ 9, ಕಾಲುಗಳಲ್ಲಿ ಊತ.”</b> — 🚨 HIGH RISK ಫ್ಲ್ಯಾಗ್ ನೋಡಿ."
+  };
+  var STATUS_TEXT = {
+    ready: {"en-IN":"Ready — tap the mic and speak","hi-IN":"तैयार है — माइक दबाकर बोलें","kn-IN":"ಸಿದ್ಧವಾಗಿದೆ — ಮೈಕ್ ಒತ್ತಿ ಮಾತನಾಡಿ"},
+    listening: {"en-IN":"Listening… your voice is becoming text","hi-IN":"सुन रहे हैं… आपकी आवाज़ टेक्स्ट बन रही है","kn-IN":"ಕೇಳುತ್ತಿದೆ… ನಿಮ್ಮ ಧ್ವನಿ ಪಠ್ಯವಾಗುತ್ತಿದೆ"},
+    tapStop: {"en-IN":"Tap to stop","hi-IN":"रोकने के लिए दबाएँ","kn-IN":"ನಿಲ್ಲಿಸಲು ಒತ್ತಿ"},
+    tapSpeak: {"en-IN":"Tap to speak","hi-IN":"बोलने के लिए दबाएँ","kn-IN":"ಮಾತನಾಡಲು ಒತ್ತಿ"},
+    heard: {"en-IN":"Done ✓ — your voice is now text. Check the readings + risk flag below","hi-IN":"हो गया ✓ — आपकी आवाज़ अब टेक्स्ट है, नीचे रीडिंग और रिस्क देखें","kn-IN":"ಆಯಿತು ✓ — ನಿಮ್ಮ ಧ್ವನಿ ಈಗ ಪಠ್ಯವಾಗಿದೆ, ಕೆಳಗೆ ರೀಡಿಂಗ್ ಮತ್ತು ರಿಸ್ಕ್ ನೋಡಿ"},
+    nospeech: {"en-IN":"Didn't catch that — tap and try again","hi-IN":"सुनाई नहीं दिया — फिर से कोशिश करें","kn-IN":"ಕೇಳಿಸಲಿಲ್ಲ — ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ"}
+  };
+
+  var $ = function(id){ return document.getElementById(id); };
+  var mainMic = $("mainMic"), micLabel = $("micLabel"), micStatus = $("micStatus"),
+      transcriptText = $("transcriptText"), fallbackBox = $("fallbackBox"), voiceBanner = $("voiceBanner"),
+      confirmStatus = $("confirmStatus");
+
+  function showVoiceUnavailable(){
+    if(voiceBanner) voiceBanner.classList.add("show");
+    fallbackBox.classList.add("show");
+  }
+
+  /* ---------- speech recognition support ---------- */
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+  var recognition = null;
+  var fieldRecognition = null;
+
+  if(!SR){
+    showVoiceUnavailable();
+    mainMic.disabled = true;
+    mainMic.style.opacity = ".45";
+    micStatus.textContent = "Voice → Text unavailable here — open in Chrome (see banner above)";
+  }
+
+  /* ---------- small helpers ---------- */
+  function clean(s){ return (s||"").replace(/^[\s,.\-:–—]+|[\s,.\-:–—]+$/g,"").replace(/\s+/g," ").trim(); }
+  function cap(s){ return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+  function escapeRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); }
+  function esc(s){
+    return String(s||"").replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; });
+  }
+
+  /* number words (English / Hindi / Kannada, incl. native script) */
+  var NUMW = {
+    one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,
+    ek:1,do:2,teen:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,saat:7,aath:8,nau:9,das:10,
+    "एक":1,"दो":2,"तीन":3,"चार":4,"पाँच":5,"पांच":5,"छह":6,"सात":7,"आठ":8,"नौ":9,"दस":10,
+    ondu:1,eradu:2,mooru:3,muru:3,naalku:4,nalku:4,aidu:5,aydu:5,aaru:6,elu:7,eelu:7,entu:8,ombattu:9,hattu:10,
+    "ಒಂದು":1,"ಎರಡು":2,"ಮೂರು":3,"ನಾಲ್ಕು":4,"ಐದು":5,"ಆರು":6,"ಏಳು":7,"ಎಂಟು":8,"ಒಂಬತ್ತು":9,"ಹತ್ತು":10,
+    "ಎರಡ":2,"ಮೂರ":3,"ನಾಲ್ಕ":4,"ಐದ":5,"ಆರ":6,"ಏಳ":7,"ಎಂಟ":8,"ಒಂಬತ್ತ":9,"ಹತ್ತ":10
+  };
+  var NUMW_KEYS = Object.keys(NUMW).sort(function(a,b){ return b.length - a.length; });
+  function numLoose(tok){
+    if(!tok) return null;
+    var dm = String(tok).match(/^(\d{1,3})/);
+    if(dm) return parseInt(dm[1],10);
+    var t = String(tok).toLowerCase().replace(/[^a-z\u0900-\u097F\u0C80-\u0CFF]/g,"");
+    if(!t) return null;
+    if(NUMW[t] != null) return NUMW[t];
+    for(var i=0;i<NUMW_KEYS.length;i++){
+      if(t.indexOf(NUMW_KEYS[i]) === 0) return NUMW[NUMW_KEYS[i]];
+    }
+    return null;
+  }
+  /* find a number near a keyword (window before/after), for month & age */
+  function numNear(text, keywordRe, before, after){
+    var m = text.match(keywordRe);
+    if(!m || m.index == null) return null;
+    var start = Math.max(0, m.index - (before||16));
+    var win = text.slice(start, m.index + m[0].length + (after||10));
+    var toks = win.split(/[\s,;।]+/);
+    var best = null;
+    for(var i=0;i<toks.length;i++){
+      var n = numLoose(toks[i]);
+      if(n != null) best = n;
+    }
+    return best;
+  }
+
+  /* ---------- language ---------- */
+  function setLang(lang){
+    state.lang = lang;
+    var btns = document.querySelectorAll(".lang-btn");
+    for(var i=0;i<btns.length;i++){
+      btns[i].setAttribute("aria-pressed", btns[i].getAttribute("data-lang")===lang ? "true":"false");
+    }
+    $("exampleHint").innerHTML = EXAMPLES[lang] || EXAMPLES["en-IN"];
+    if(!state.listening && SR){ micStatus.textContent = t("ready"); micLabel.textContent = t("tapSpeak"); }
+    document.documentElement.lang = lang;
+    updateClinical();
+  }
+  function t(key){ var m = STATUS_TEXT[key]; return (m && (m[state.lang]||m["en-IN"])) || ""; }
+  document.querySelectorAll(".lang-btn").forEach(function(b){
+    b.addEventListener("click", function(){ setLang(b.getAttribute("data-lang")); });
+  });
+
+  /* ---------- visit type chips ---------- */
+  function setVisitType(type){
+    state.visitType = type;
+    document.querySelectorAll("#typeChips .chip").forEach(function(c){
+      c.setAttribute("aria-pressed", c.getAttribute("data-type")===type ? "true":"false");
+    });
+    updateClinical();
+  }
+  document.querySelectorAll("#typeChips .chip").forEach(function(c){
+    c.addEventListener("click", function(){ setVisitType(c.getAttribute("data-type")); });
+  });
+
+  /* ---------- clinical extraction ---------- */
+  function detectVisitType(text){
+    var s = " " + text.toLowerCase() + " ";
+    if(/(antenatal|anc\b|pregnan|garbh|गर्भ|प्रसव|ಗರ್ಭ|ಗರ್ಭಿಣಿ|ತಾಯಿ ತಪಾಸಣೆ)/.test(s)) return "Antenatal";
+    if(/(immunis|immuniz|vaccin|tika|टीका|टिका|ಲಸಿಕೆ|bcg|polio|पोलियो|ಪೋಲಿಯೊ|dpt|measles)/.test(s)) return "Immunisation";
+    if(/(follow[\s\-]?up|revisit|phir se|फिर|ಮತ್ತೆ ಭೇಟಿ|followup)/.test(s)) return "Follow-up";
+    return "General";
+  }
+
+  var SYMPTOMS = [
+    { label:"Swelling",        re:/(swelling|swollen|soojan|सूजन|ಊತ|sooji)/i },
+    { label:"Headache",        re:/(headache|head pain|सिरदर्द|सिर दर्द|ತಲೆನೋವು|ತಲೆ ನೋವು)/i },
+    { label:"Bleeding",        re:/(bleeding|blood loss|रक्तस्राव|खून बह|ರಕ್ತಸ್ರಾವ)/i },
+    { label:"Fever",           re:/(fever|बुखार|ಜ್ವರ)/i },
+    { label:"Dizziness",       re:/(dizz|चक्कर|ತಲೆಸುತ್ತು|ತಲೆ ಸುತ್ತು)/i },
+    { label:"Blurred vision",  re:/(blurred|vision problem|धुंधला|ಮಸುಕು)/i },
+    { label:"Fits",            re:/(fits|convuls|seizure|दौरा|ಮೂರ್ಛೆ)/i },
+    { label:"Stomach pain",    re:/(stomach pain|abdominal pain|पेट दर्द|ಹೊಟ್ಟೆ ನೋವು)/i },
+    { label:"Less baby movement", re:/(baby[^.]{0,20}(not|less|no)[^.]{0,10}mov|movement[^.]{0,10}(less|reduced|stopped)|बच्चा[^.]{0,12}हिल)/i }
+  ];
+  function detectSymptoms(text){
+    var out = [];
+    for(var i=0;i<SYMPTOMS.length;i++){
+      if(SYMPTOMS[i].re.test(text)) out.push(SYMPTOMS[i].label);
+    }
+    return out;
+  }
+
+  function extractBP(text){
+    var m = text.match(/(?:bp|blood\s*pressure|बीपी|ಬಿಪಿ|रक्तचाप)[^0-9]{0,12}(\d{2,3})\s*(?:\/|by|बाय|ಬೈ|over)?\s*(\d{2,3})?/i);
+    if(m && m[1]){
+      var s1 = parseInt(m[1],10), d1 = m[2] ? parseInt(m[2],10) : null;
+      if(s1>=70 && s1<=260 && (d1===null || (d1>=40 && d1<=170 && s1>d1))) return { sys:s1, dia:d1, normal:false };
+    }
+    var m2 = text.match(/(\d{2,3})\s*\/\s*(\d{2,3})/);
+    if(m2){
+      var s2 = parseInt(m2[1],10), d2 = parseInt(m2[2],10);
+      if(s2>=70 && s2<=260 && d2>=40 && d2<=170 && s2>d2) return { sys:s2, dia:d2, normal:false };
+    }
+    if(/(bp|blood pressure|बीपी|ಬಿಪಿ)[^.]{0,16}(normal|सामान्य|ಸಾಮಾನ್ಯ)|(normal|सामान्य|ಸಾಮಾನ್ಯ)[^.]{0,10}(bp|बीपी|ಬಿಪಿ)/i.test(text)){
+      return { sys:null, dia:null, normal:true };
+    }
+    return { sys:null, dia:null, normal:false };
+  }
+  function extractHb(text){
+    var m = text.match(/(?:hb|haemoglobin|hemoglobin|हीमोग्लोबिन|हीमोग्लोबीन|ಹಿಮೋಗ್ಲೋಬಿನ್)\D{0,10}(\d{1,2}(?:\.\d)?)/i);
+    if(m){ var v = parseFloat(m[1]); if(v>=3 && v<=20) return v; }
+    return null;
+  }
+  function extractMonth(text){
+    var n = numNear(text, /(month|months|महीना|महीने|माह|ತಿಂಗಳು)/i, 18, 8);
+    if(n != null && n>=1 && n<=10) return n;
+    return null;
+  }
+  function extractAge(text){
+    var m = text.match(/(?:age|aged|उम्र|आयु|वय|ವಯಸ್ಸು|वयस)\D{0,8}(\d{1,3})/i);
+    if(m){ var a = parseInt(m[1],10); if(a>=1 && a<=110) return a; }
+    var m2 = text.match(/(\d{1,3})\s*(?:years?\s*old|years?|yrs|वर्ष|साल|ವರ್ಷ)/i);
+    if(m2){ var a2 = parseInt(m2[1],10); if(a2>=1 && a2<=110) return a2; }
+    return null;
+  }
+
+  function parseTranscript(raw){
+    var text = (raw||"").trim();
+    var bp = extractBP(text);
+    var result = {
+      name:"", village:"", type: detectVisitType(text), notes:"",
+      age: extractAge(text), month: extractMonth(text),
+      bpSys: bp.sys, bpDia: bp.dia, bpNormal: bp.normal,
+      hb: extractHb(text), symptoms: detectSymptoms(text)
+    };
+    if(!text) return result;
+    var work = " " + text + " ";
+    var vm = work.match(/(?:village|गाँव|गांव|ಗ್ರಾಮ|grama|gaon)\s+(?:is\s+)?([^\.,;]+)/i)
+          || work.match(/([^\.,;]+?)\s+(?:village|ಗ್ರಾಮ)\b/i);
+    var villageRaw = "";
+    if(vm){ villageRaw = clean(vm[1]); result.village = cap(villageRaw.split(/\s+(?:antenatal|immunis|vaccin|follow|visit|check)/i)[0]); }
+    var nm = work.match(/(?:patient(?:'s)?\s+name\s+is|name\s+is|patient)\s+([^\.,;]+)/i);
+    var nameRaw = "";
+    if(nm){ nameRaw = clean(nm[1]); }
+    var parts = text.split(/[,;।]/).map(clean).filter(Boolean);
+    if(!nameRaw && parts.length){
+      var first = parts[0];
+      var firstLow = first.toLowerCase();
+      var looksLikeMeta = /(village|गाँव|ಗ್ರಾಮ|antenatal|immunis|vaccin|follow|visit|bp\b|गर्भ|ಲಸಿಕೆ)/.test(firstLow);
+      if(!looksLikeMeta && first.split(/\s+/).length <= 4){ nameRaw = first; }
+    }
+    if(nameRaw){
+      nameRaw = nameRaw.replace(/\s+(?:from|of)\s+.*$/i,"").replace(/\s+(?:village|गाँव|ಗ್ರಾಮ).*$/i,"");
+      result.name = cap(clean(nameRaw));
+    }
+    var notes = text;
+    if(result.name) notes = notes.replace(new RegExp(escapeRe(result.name),"i"), " ");
+    if(villageRaw) notes = notes.replace(new RegExp(escapeRe(villageRaw),"i"), " ");
+    if(result.name) notes = notes.replace(new RegExp(escapeRe(result.name.toLowerCase()),"i"), " ");
+    notes = notes
+      .replace(/patient(?:'s)?\s+name\s+is/gi," ")
+      .replace(/name\s+is/gi," ")
+      .replace(/(?:village|गाँव|गांव|ಗ್ರಾಮ)\s+(?:is\s+)?/gi," ")
+      .replace(/(?:age|aged|उम्र|आयु|ವಯಸ್ಸು)\s*(?:is\s*)?\d{1,3}/gi," ")
+      .replace(/\d{1,3}\s*(?:years?\s*old|years?|yrs|वर्ष|साल|ವರ್ಷ)/gi," ")
+      .replace(/(?:bp|blood\s*pressure|बीपी|ಬಿಪಿ|रक्तचाप)\s*(?:is\s*)?\d{2,3}\s*(?:\/|by|बाय|ಬೈ|over)?\s*\d{0,3}/gi," ")
+      .replace(/\d{2,3}\s*\/\s*\d{2,3}/g," ")
+      .replace(/(?:bp|बीपी|ಬಿಪಿ)\s*(?:normal|सामान्य|ಸಾಮಾನ್ಯ)/gi," ")
+      .replace(/(?:hb|haemoglobin|hemoglobin|हीमोग्लोबिन|हीमोग्लोबीन|ಹಿಮೋಗ್ಲೋಬಿನ್)\s*(?:is\s*)?\d{1,2}(?:\.\d)?/gi," ")
+      .replace(/\S+\s*(?:month|months|महीना|महीने|ತಿಂಗಳು)/gi," ")
+      .replace(/antenatal\s+(?:visit|check(?:up)?)?/gi," ")
+      .replace(/immunis(?:ation|ation visit|e)?\s*(?:visit)?/gi," ")
+      .replace(/vaccination\s*(?:visit)?/gi," ")
+      .replace(/follow[\s\-]?up\s*(?:visit)?/gi," ")
+      .replace(/(?:general\s+)?visit\b/gi," ")
+      .replace(/swelling|swollen|soojan|सूजन|ಊತ|headache|सिरदर्द|ತಲೆನೋವು|bleeding|रक्तस्राव|ರಕ್ತಸ್ರಾವ|fever|बुखार|ಜ್ವರ|dizz\w*|चक्कर|ತಲೆಸುತ್ತು/gi," ")
+      .replace(/in\s+(?:feet|legs|foot|leg)\b/gi," ")
+      .replace(/पैरों में|पैरों|ಕಾಲುಗಳಲ್ಲಿ|ಕಾಲು/gi," ")
+      .replace(/[,;।]+/g," ")
+      .replace(/\s+/g," ")
+      .trim();
+    notes = clean(notes.replace(/^[\s.\-]+/,""));
+    result.notes = notes ? cap(notes) : "";
+    if(result.name && result.notes.toLowerCase().indexOf(result.name.toLowerCase())===0){
+      result.notes = cap(clean(result.notes.slice(result.name.length)));
+    }
+    return result;
+  }
+
+  /* ---------- clinical engine ---------- */
+  function parseBPField(str){
+    str = (str||"").trim();
+    if(!str) return { sys:null, dia:null, normal:false };
+    if(/normal|सामान्य|ಸಾಮಾನ್ಯ/i.test(str)) return { sys:null, dia:null, normal:true };
+    var m = str.match(/(\d{2,3})\D+(\d{2,3})/) || str.match(/(\d{2,3})/);
+    if(m){
+      var s = parseInt(m[1],10), d = m[2] ? parseInt(m[2],10) : null;
+      if(s>=70 && s<=260 && (d===null || (d>=40 && d<=170))) return { sys:s, dia:d, normal:false };
+    }
+    return { sys:null, dia:null, normal:false };
+  }
+  function symptomsFromField(str){
+    str = (str||"").trim();
+    if(!str || /^(none|no|नहीं|ಇಲ್ಲ)/i.test(str)) return [];
+    var found = detectSymptoms(str);
+    if(found.length) return found;
+    return str.split(/[,;]+/).map(clean).filter(Boolean).map(cap);
+  }
+  function readForm(){
+    var bp = parseBPField($("fBP").value);
+    var ageN = parseInt(($("fAge").value||"").replace(/[^\d]/g,""),10);
+    var monN = parseInt(($("fMonth").value||"").replace(/[^\d]/g,""),10);
+    var hbV = parseFloat(($("fHb").value||"").replace(/[^0-9.]/g,""));
+    return {
+      name: $("fName").value.trim(),
+      village: $("fVillage").value.trim(),
+      type: state.visitType,
+      age: isNaN(ageN) ? null : ageN,
+      month: isNaN(monN) ? null : monN,
+      bpSys: bp.sys, bpDia: bp.dia, bpNormal: bp.normal,
+      hb: isNaN(hbV) ? null : hbV,
+      symptoms: symptomsFromField($("fSymptoms").value),
+      notes: $("fNotes").value.trim()
+    };
+  }
+  function hasClinical(d){
+    return d.age!=null || d.month!=null || d.bpSys!=null || d.bpNormal || d.hb!=null || (d.symptoms && d.symptoms.length>0);
+  }
+  function computeRisk(d){
+    var reasons = [];
+    var highBP = (d.bpSys!=null && d.bpSys>=140) || (d.bpDia!=null && d.bpDia>=90);
+    var swelling = false, bleeding = false, fits = false;
+    (d.symptoms||[]).forEach(function(s){
+      var l = s.toLowerCase();
+      if(l.indexOf("swelling")===0) swelling = true;
+      if(l.indexOf("bleeding")===0) bleeding = true;
+      if(l.indexOf("fits")===0) fits = true;
+    });
+    if(highBP) reasons.push("High BP — " + d.bpSys + (d.bpDia!=null ? "/" + d.bpDia : "") + " (danger level: 140/90 or above)");
+    if(d.hb!=null && d.hb<10) reasons.push("Low haemoglobin — " + d.hb + " g/dL (below 10 = anaemia)");
+    if(swelling && highBP) reasons.push("Swelling together with high BP — danger sign in pregnancy (possible pre-eclampsia)");
+    if(bleeding) reasons.push("Bleeding reported — danger sign, needs urgent care");
+    if(fits) reasons.push("Fits / convulsions reported — danger sign, needs urgent care");
+    return { level: reasons.length ? "high" : "normal", reasons: reasons, highBP: highBP };
+  }
+  function bpText(d){
+    if(d.bpSys!=null) return d.bpSys + (d.bpDia!=null ? "/" + d.bpDia : "");
+    if(d.bpNormal) return "Normal (as reported)";
+    return "";
+  }
+  function buildSummary(d, risk){
+    risk = risk || computeRisk(d);
+    var lines = [];
+    var head = d.type + " visit — " + (d.name || "Patient");
+    if(d.age!=null) head += ", " + d.age + " yrs";
+    if(d.village) head += ", Village " + d.village;
+    lines.push(head + ".");
+    var clin = [];
+    if(d.month!=null) clin.push("Pregnancy month " + d.month);
+    if(d.bpSys!=null) clin.push("BP " + bpText(d) + " mmHg" + (risk.highBP ? " (HIGH)" : ""));
+    else if(d.bpNormal) clin.push("BP normal (as reported)");
+    if(d.hb!=null) clin.push("Haemoglobin " + d.hb + " g/dL" + (d.hb<10 ? " (LOW)" : ""));
+    if(d.symptoms && d.symptoms.length) clin.push("Symptoms: " + d.symptoms.join(", "));
+    if(clin.length) lines.push(clin.join(". ") + ".");
+    if(d.notes) lines.push("Notes: " + d.notes);
+    if(risk.level === "high"){
+      lines.push("⚠ HIGH RISK: " + risk.reasons.join("; ") + ".");
+      lines.push("Action: Refer to PHC today.");
+    } else if(hasClinical(d)){
+      lines.push("No danger signs in the recorded readings. Continue routine care.");
+    }
+    return lines.join("\n");
+  }
+  function buildReferral(d, risk, lang){
+    risk = risk || computeRisk(d);
+    var name = d.name || "the patient";
+    var facts = [];
+    if(d.month!=null) facts.push(d.month);
+    var bp = bpText(d);
+    if(lang === "hi-IN"){
+      return "रेफ़रल नोट — कृपया " + name + " को आज ही प्राथमिक स्वास्थ्य केंद्र (PHC) ले जाएँ। " +
+        (d.month!=null ? "गर्भावस्था का " + d.month + "वाँ महीना चल रहा है। " : "") +
+        (bp ? "बीपी " + bp + " है। " : "") +
+        (d.hb!=null ? "हीमोग्लोबिन " + d.hb + " है। " : "") +
+        "कारण: " + risk.reasons.join("; ") + "। देर न करें।";
+    }
+    if(lang === "kn-IN"){
+      return "ಉಲ್ಲೇಖ ಟಿಪ್ಪಣಿ — ದಯವಿಟ್ಟು " + name + " ಅವರನ್ನು ಇಂದು ಪ್ರಾಥಮಿಕ ಆರೋಗ್ಯ ಕೇಂದ್ರಕ್ಕೆ (PHC) ಕರೆದೊಯ್ಯಿರಿ. " +
+        (d.month!=null ? "ಗರ್ಭಾವಸ್ಥೆಯ " + d.month + "ನೇ ತಿಂಗಳು ನಡೆಯುತ್ತಿದೆ. " : "") +
+        (bp ? "ಬಿಪಿ " + bp + " ಇದೆ. " : "") +
+        (d.hb!=null ? "ಹಿಮೋಗ್ಲೋಬಿನ್ " + d.hb + " ಇದೆ. " : "") +
+        "ಕಾರಣ: " + risk.reasons.join("; ") + ". ತಡ ಮಾಡಬೇಡಿ.";
+    }
+    return "Referral note — Please take " + name + " to the Primary Health Centre (PHC) today. " +
+      (d.month!=null ? "She is in month " + d.month + " of pregnancy. " : "") +
+      (bp ? "BP is " + bp + ". " : "") +
+      (d.hb!=null ? "Haemoglobin is " + d.hb + " g/dL. " : "") +
+      "Reason: " + risk.reasons.join("; ") + ". Do not delay.";
+  }
+
+  /* live risk + summary panel */
+  function updateClinical(){
+    var panel = $("riskPanel");
+    if(!panel) return;
+    var d = readForm();
+    var risk = computeRisk(d);
+    if(risk.level === "high"){
+      panel.className = "risk-panel high";
+      var html = '<div class="risk-title">🚨 HIGH RISK — Refer to PHC today</div><ul class="risk-reasons">';
+      risk.reasons.forEach(function(r){ html += "<li>" + esc(r) + "</li>"; });
+      html += '</ul><p class="risk-disc">Rule-based flag to help you decide referral — not a diagnosis.</p>';
+      panel.innerHTML = html;
+    } else if(hasClinical(d)){
+      panel.className = "risk-panel ok";
+      panel.innerHTML = '<div class="risk-title">✓ No danger signs in these readings</div>' +
+        '<p class="risk-disc">Checked: BP 140/90+, haemoglobin below 10, swelling with high BP, bleeding, fits. Rule-based aid — not a diagnosis.</p>';
+    } else {
+      panel.className = "risk-panel";
+      panel.innerHTML = '<div class="risk-title">🩺 Risk check</div>' +
+        '<p class="risk-disc" style="font-size:13px;color:var(--muted)">Speak or type BP, haemoglobin, pregnancy month and symptoms above — SehatVaani flags danger signs automatically (BP 140/90+, Hb below 10, swelling with high BP).</p>';
+    }
+    var sp = $("summaryPanel");
+    if(d.name || hasClinical(d) || d.notes){
+      sp.style.display = "block";
+      $("doctorSummary").textContent = buildSummary(d, risk);
+      var rw = $("referralWrap");
+      if(risk.level === "high"){
+        rw.style.display = "block";
+        $("referralNote").textContent = buildReferral(d, risk, state.lang);
+      } else {
+        rw.style.display = "none";
+      }
+    } else {
+      sp.style.display = "none";
+    }
+  }
+  ["fName","fVillage","fAge","fMonth","fBP","fHb","fSymptoms","fNotes"].forEach(function(id){
+    $(id).addEventListener("input", updateClinical);
+  });
+
+  function fillForm(parsed){
+    if(parsed.name) $("fName").value = parsed.name;
+    if(parsed.village) $("fVillage").value = parsed.village;
+    setVisitType(parsed.type || "General");
+    if(parsed.age!=null) $("fAge").value = parsed.age;
+    if(parsed.month!=null) $("fMonth").value = parsed.month;
+    if(parsed.bpSys!=null) $("fBP").value = parsed.bpSys + (parsed.bpDia!=null ? "/" + parsed.bpDia : "");
+    else if(parsed.bpNormal) $("fBP").value = "Normal";
+    if(parsed.hb!=null) $("fHb").value = parsed.hb;
+    if(parsed.symptoms && parsed.symptoms.length) $("fSymptoms").value = parsed.symptoms.join(", ");
+    $("fNotes").value = parsed.notes || "";
+    updateClinical();
+  }
+
+  /* ---------- TTS helper (check-only read-backs) ---------- */
+  function speakPlain(text, lang){
+    if(!("speechSynthesis" in window)) return false;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || state.lang;
+    u.rate = 0.95;
+    try{
+      var voices = speechSynthesis.getVoices();
+      for(var j=0;j<voices.length;j++){ if(voices[j].lang === u.lang){ u.voice = voices[j]; break; } }
+    }catch(e){}
+    speechSynthesis.speak(u);
+    return true;
+  }
+  if("speechSynthesis" in window){ try{ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = function(){ speechSynthesis.getVoices(); }; }catch(e){} }
+
+  /* ---------- main mic: Voice → Text ---------- */
+  function stopMain(){
+    if(recognition){ try{ recognition.stop(); }catch(e){} }
+  }
+  mainMic.addEventListener("click", function(){
+    if(!SR){ showVoiceUnavailable(); if(voiceBanner) voiceBanner.scrollIntoView({behavior:"smooth", block:"center"}); return; }
+    if(state.listening){ stopMain(); return; }
+    try{
+      recognition = new SR();
+    }catch(e){ showVoiceUnavailable(); return; }
+    recognition.lang = state.lang;
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+    var finalText = "";
+    recognition.onstart = function(){
+      state.listening = true;
+      mainMic.classList.add("listening");
+      micLabel.textContent = t("tapStop");
+      micStatus.textContent = t("listening");
+      micStatus.classList.add("listening");
+      transcriptText.textContent = "";
+    };
+    recognition.onresult = function(ev){
+      var interim = "";
+      for(var i=ev.resultIndex;i<ev.results.length;i++){
+        var r = ev.results[i];
+        if(r.isFinal) finalText += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      transcriptText.textContent = (finalText + interim).trim();
+    };
+    recognition.onerror = function(ev){
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        micStatus.textContent = "Microphone blocked — allow mic access for Voice → Text";
+        showVoiceUnavailable();
+        if(voiceBanner) voiceBanner.scrollIntoView({behavior:"smooth", block:"center"});
+      } else if(ev.error === "no-speech"){
+        micStatus.textContent = t("nospeech");
+      }
+    };
+    recognition.onend = function(){
+      state.listening = false;
+      mainMic.classList.remove("listening");
+      micStatus.classList.remove("listening");
+      micLabel.textContent = t("tapSpeak");
+      var spoken = (finalText || transcriptText.textContent || "").trim();
+      if(spoken){
+        transcriptText.textContent = spoken;
+        fillForm(parseTranscript(spoken));
+        micStatus.textContent = t("heard");
+        $("reviewH").scrollIntoView({behavior:"smooth", block:"start"});
+      } else if(micStatus.textContent === t("listening")){
+        micStatus.textContent = t("ready");
+      }
+    };
+    try{ recognition.start(); }catch(e){}
+  });
+
+  /* ---------- per-field mic ---------- */
+  function postProcessField(fieldId, input, txt){
+    if(fieldId === "fBP"){
+      var bp = extractBP(txt);
+      if(bp.sys!=null){ input.value = bp.sys + (bp.dia!=null ? "/" + bp.dia : ""); return; }
+      if(bp.normal){ input.value = "Normal"; return; }
+      var bare = txt.match(/(\d{2,3})\D+(\d{2,3})/);
+      if(bare){ input.value = bare[1] + "/" + bare[2]; return; }
+      input.value = txt; return;
+    }
+    if(fieldId === "fAge"){ var a = extractAge(txt) || numLoose(txt.split(/\s+/)[0]); input.value = (a!=null ? a : cap(txt)); return; }
+    if(fieldId === "fMonth"){ var mo = extractMonth(txt) || numLoose(txt.split(/\s+/)[0]); input.value = (mo!=null ? mo : cap(txt)); return; }
+    if(fieldId === "fHb"){ var h = extractHb(txt); if(h==null){ var fm = txt.match(/(\d{1,2}(?:\.\d)?)/); h = fm ? parseFloat(fm[1]) : null; } input.value = (h!=null ? h : cap(txt)); return; }
+    if(fieldId === "fSymptoms"){
+      var syms = detectSymptoms(txt);
+      input.value = syms.length ? syms.join(", ") : cap(txt);
+      return;
+    }
+    if(fieldId === "fNotes" && input.value){ input.value = input.value.replace(/\s+$/,"") + " " + txt; return; }
+    input.value = cap(txt);
+  }
+  document.querySelectorAll(".field-mic[data-field]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      if(!SR){ showVoiceUnavailable(); if(voiceBanner) voiceBanner.scrollIntoView({behavior:"smooth", block:"center"}); return; }
+      if(state.fieldListening){ try{ fieldRecognition.stop(); }catch(e){} return; }
+      var fieldId = btn.getAttribute("data-field");
+      var input = $(fieldId);
+      fieldRecognition = new SR();
+      fieldRecognition.lang = state.lang;
+      fieldRecognition.interimResults = false;
+      fieldRecognition.continuous = false;
+      fieldRecognition.onstart = function(){ state.fieldListening = fieldId; btn.classList.add("rec"); btn.textContent = "⏺"; };
+      fieldRecognition.onresult = function(ev){
+        var txt = "";
+        for(var i=0;i<ev.results.length;i++) txt += ev.results[i][0].transcript;
+        txt = txt.trim();
+        if(!txt) return;
+        postProcessField(fieldId, input, txt);
+        updateClinical();
+      };
+      fieldRecognition.onerror = function(){};
+      fieldRecognition.onend = function(){ state.fieldListening = null; btn.classList.remove("rec"); btn.textContent = "🎤"; };
+      try{ fieldRecognition.start(); }catch(e){}
+    });
+  });
+
+  /* ---------- visit-type mic ---------- */
+  (function(){
+    var btn = $("typeMic");
+    if(!btn) return;
+    var rec = null, active = false;
+    btn.addEventListener("click", function(){
+      if(!SR){ showVoiceUnavailable(); if(voiceBanner) voiceBanner.scrollIntoView({behavior:"smooth", block:"center"}); return; }
+      if(active){ try{ rec.stop(); }catch(e){} return; }
+      rec = new SR();
+      rec.lang = state.lang;
+      rec.interimResults = false;
+      rec.continuous = false;
+      rec.onstart = function(){ active = true; btn.classList.add("rec"); btn.textContent = "⏺"; };
+      rec.onresult = function(ev){
+        var txt = "";
+        for(var i=0;i<ev.results.length;i++) txt += ev.results[i][0].transcript;
+        txt = txt.trim();
+        if(txt) setVisitType(detectVisitType(txt));
+      };
+      rec.onerror = function(){};
+      rec.onend = function(){ active = false; btn.classList.remove("rec"); btn.textContent = "🎤"; };
+      try{ rec.start(); }catch(e){}
+    });
+  })();
+
+  /* ---------- typing fallback (backup only) ---------- */
+  $("typedFillBtn").addEventListener("click", function(){
+    var txt = $("typedRecord").value.trim();
+    if(!txt){ $("typedRecord").focus(); return; }
+    transcriptText.textContent = txt;
+    fillForm(parseTranscript(txt));
+    micStatus.textContent = t("heard");
+    $("reviewH").scrollIntoView({behavior:"smooth", block:"start"});
+  });
+
+  /* ---------- Wispr Flow dictation: a real input path ----------
+     Wispr Flow is system-wide dictation: it types into whatever text box
+     has focus. This box accepts that text (and Gboard voice typing, paste,
+     or plain typing). The moment text lands here, it runs through the exact
+     same parser as the built-in mic: fields fill, risk check runs. */
+  var wisprInput = $("wisprInput"), wisprStatus = $("wisprStatus");
+  var wisprTimer = null, wisprLastParsed = "";
+  function handleDictationText(txt, auto){
+    txt = (txt || "").trim();
+    if(!txt) return false;
+    wisprLastParsed = txt;
+    transcriptText.textContent = txt;
+    fillForm(parseTranscript(txt));
+    var d = readForm();
+    var risk = computeRisk(d);
+    wisprStatus.textContent = risk.level === "high"
+      ? "✓ Text received — form filled below. 🚨 HIGH RISK flagged — check the readings, then confirm & save in Step 3."
+      : "✓ Text received — form filled below. Check the readings, then confirm & save in Step 3.";
+    wisprStatus.classList.add("got");
+    micStatus.textContent = t("heard");
+    return true;
+  }
+  function scheduleWisprParse(){
+    if(wisprTimer) clearTimeout(wisprTimer);
+    wisprTimer = setTimeout(function(){
+      var txt = wisprInput.value.trim();
+      if(txt && txt !== wisprLastParsed) handleDictationText(txt, true);
+    }, 700);
+  }
+  wisprInput.addEventListener("input", function(){
+    var txt = wisprInput.value.trim();
+    if(!txt){
+      wisprStatus.textContent = "Waiting for dictation — tap the box and speak via Wispr Flow.";
+      wisprStatus.classList.remove("got");
+      wisprLastParsed = "";
+      return;
+    }
+    wisprStatus.textContent = "Receiving text… SehatVaani will fill the form as you dictate.";
+    wisprStatus.classList.remove("got");
+    scheduleWisprParse();
+  });
+  wisprInput.addEventListener("paste", function(){
+    setTimeout(function(){
+      var txt = wisprInput.value.trim();
+      if(txt) handleDictationText(txt, true);
+    }, 50);
+  });
+  wisprInput.addEventListener("focus", function(){
+    if(!wisprInput.value.trim()){
+      wisprStatus.textContent = "Box ready — now tap the Wispr Flow floating button and speak the visit.";
+    }
+  });
+  $("wisprFillBtn").addEventListener("click", function(){
+    var txt = wisprInput.value.trim();
+    if(!txt){ wisprInput.focus(); return; }
+    if(handleDictationText(txt, false)){
+      $("reviewH").scrollIntoView({behavior:"smooth", block:"start"});
+    }
+  });
+
+  /* ---------- Step 3a: number read-back ---------- */
+  var READBACK_LABELS = {
+    "en-IN": { age:"Age", years:"years", month:"Pregnancy month", bp:"BP", over:"over", hb:"Haemoglobin", sym:"Symptoms", none:"No numbers recorded yet — speak the visit first.", tail:"If these numbers are right, tap “Say YES” and speak to save." },
+    "hi-IN": { age:"उम्र", years:"वर्ष", month:"गर्भावस्था का महीना", bp:"बीपी", over:"बाय", hb:"हीमोग्लोबिन", sym:"लक्षण", none:"अभी कोई नंबर दर्ज नहीं है — पहले भेंट बोलें।", tail:"अगर ये नंबर सही हैं, तो “हाँ कहकर सेव करें” दबाकर बोलें।" },
+    "kn-IN": { age:"ವಯಸ್ಸು", years:"ವರ್ಷ", month:"ಗರ್ಭಾವಸ್ಥೆಯ ತಿಂಗಳು", bp:"ಬಿಪಿ", over:"ಬೈ", hb:"ಹಿಮೋಗ್ಲೋಬಿನ್", sym:"ಲಕ್ಷಣಗಳು", none:"ಇನ್ನೂ ಯಾವುದೇ ಸಂಖ್ಯೆ ದಾಖಲಾಗಿಲ್ಲ — ಮೊದಲು ಭೇಟಿಯನ್ನು ಹೇಳಿ.", tail:"ಈ ಸಂಖ್ಯೆಗಳು ಸರಿಯಿದ್ದರೆ, “ಹೌದು ಎಂದು ಉಳಿಸಿ” ಒತ್ತಿ ಮಾತನಾಡಿ." }
+  };
+  function buildReadback(d){
+    var L = READBACK_LABELS[state.lang] || READBACK_LABELS["en-IN"];
+    var parts = [];
+    if(d.age!=null) parts.push(L.age + ": " + d.age + " " + L.years);
+    if(d.month!=null) parts.push(L.month + ": " + d.month);
+    if(d.bpSys!=null) parts.push(L.bp + ": " + d.bpSys + " " + L.over + " " + (d.bpDia!=null ? d.bpDia : ""));
+    else if(d.bpNormal) parts.push(L.bp + ": normal");
+    if(d.hb!=null) parts.push(L.hb + ": " + d.hb);
+    if(d.symptoms && d.symptoms.length) parts.push(L.sym + ": " + d.symptoms.join(", "));
+    if(!parts.length) return L.none;
+    return parts.join(". ") + ". " + L.tail;
+  }
+  $("readbackBtn").addEventListener("click", function(){
+    var d = readForm();
+    var txt = buildReadback(d);
+    if(!hasClinical(d)){
+      confirmStatus.textContent = txt;
+      return;
+    }
+    if(speakPlain(txt, state.lang)){
+      confirmStatus.textContent = "🔊 Reading the numbers aloud — listen carefully, then confirm by voice below.";
+    } else {
+      confirmStatus.textContent = txt;
+    }
+  });
+
+  /* ---------- Step 3b: voice confirmation ---------- */
+  var YES_WORDS = ["yes","yeah","yep","haan","haa","han","हां","हाँ","हा","ಹೌದು","houdu","haudhu","sahi","सही","ಸರಿ","sari","correct","ok","okay","save"];
+  var NO_WORDS = ["no","nope","nahi","nahin","नहीं","नही","ಇಲ್ಲ","illa","galat","गलत","wrong","stop","ruk"];
+  function wordHit(text, words){
+    var padded = " " + text.toLowerCase().replace(/[.,!?।]/g," ") + " ";
+    for(var i=0;i<words.length;i++){
+      if(padded.indexOf(" " + words[i] + " ") !== -1 || padded.indexOf(words[i]) !== -1 && words[i].length > 3) return true;
+    }
+    return false;
+  }
+  $("voiceConfirmBtn").addEventListener("click", function(){
+    if(!SR){ showVoiceUnavailable(); if(voiceBanner) voiceBanner.scrollIntoView({behavior:"smooth", block:"center"}); return; }
+    var d = readForm();
+    if(!d.name && !d.notes && !hasClinical(d)){
+      confirmStatus.textContent = "Nothing to save yet — speak a visit first (Step 1).";
+      mainMic.scrollIntoView({behavior:"smooth", block:"center"});
+      return;
+    }
+    var btn = $("voiceConfirmBtn");
+    var rec;
+    try{ rec = new SR(); }catch(e){ showVoiceUnavailable(); return; }
+    rec.lang = state.lang;
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.onstart = function(){
+      btn.classList.add("rec");
+      btn.textContent = "⏺ Listening… say YES or NO";
+      confirmStatus.textContent = "🎤 Say “Yes / Haan / Haudhu” to save, or “No / Nahi / Illa” to correct.";
+    };
+    rec.onresult = function(ev){
+      var txt = "";
+      for(var i=0;i<ev.results.length;i++) txt += ev.results[i][0].transcript;
+      txt = txt.trim();
+      if(wordHit(txt, NO_WORDS)){
+        confirmStatus.textContent = "✋ Not saved — you said NO (“" + txt + "”). Correct the numbers above, then confirm again.";
+        return;
+      }
+      if(wordHit(txt, YES_WORDS)){
+        confirmStatus.textContent = "✓ You confirmed by voice (“" + txt + "”) — saving…";
+        doSave();
+        return;
+      }
+      confirmStatus.textContent = "Didn't hear Yes or No in “" + txt + "” — tap and try again.";
+    };
+    rec.onerror = function(ev){
+      if(ev.error === "not-allowed" || ev.error === "service-not-allowed"){
+        showVoiceUnavailable();
+        confirmStatus.textContent = "Microphone blocked — allow mic access, or use the tap Save button.";
+      }
+    };
+    rec.onend = function(){ btn.classList.remove("rec"); btn.textContent = "🎤 Say YES to confirm & save"; };
+    try{ rec.start(); }catch(e){}
+  });
+
+  /* ---------- storage ---------- */
+  function finalizeRecord(rec){
+    var risk = computeRisk(rec);
+    rec.risk = risk;
+    rec.summary = buildSummary(rec, risk);
+    rec.referral = risk.level === "high" ? buildReferral(rec, risk, rec.lang || "en-IN") : "";
+    return rec;
+  }
+  function loadVisits(){
+    try{
+      var raw = localStorage.getItem(LS_KEY);
+      if(raw === null){
+        if(!localStorage.getItem(LS_SEEDED)){
+          var now = Date.now();
+          var seed = [
+            finalizeRecord({ id:"sample-3", name:"Sunita Kumari", village:"Rampur", type:"Antenatal",
+              age:26, month:7, bpSys:150, bpDia:95, bpNormal:false, hb:9, symptoms:["Swelling"],
+              notes:"Swelling in feet. Counselled on danger signs.", time: now - 1000*60*8, lang:"en-IN", sample:true }),
+            finalizeRecord({ id:"sample-2", name:"Arjun Kumar", village:"Rampur", type:"Immunisation",
+              age:null, month:null, bpSys:null, bpDia:null, bpNormal:false, hb:null, symptoms:[],
+              notes:"BCG and OPV given. No fever. Mother counselled on next dose date.", time: now - 1000*60*18, lang:"en-IN", sample:true }),
+            finalizeRecord({ id:"sample-1", name:"Lakshmi Devi", village:"Rampur", type:"Antenatal",
+              age:24, month:5, bpSys:110, bpDia:70, bpNormal:false, hb:11.5, symptoms:[],
+              notes:"Iron tablets given. Next check-up in 4 weeks.", time: now - 1000*60*42, lang:"en-IN", sample:true })
+          ];
+          localStorage.setItem(LS_KEY, JSON.stringify(seed));
+          localStorage.setItem(LS_SEEDED, "1");
+          return seed;
+        }
+        return [];
+      }
+      var arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    }catch(e){ return []; }
+  }
+  function saveVisits(list){
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(list)); }catch(e){}
+  }
+  var visits = loadVisits();
+
+  function fmtTime(ts){
+    try{
+      return new Date(ts).toLocaleTimeString(state.lang, {hour:"numeric", minute:"2-digit"});
+    }catch(e){
+      return new Date(ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    }
+  }
+  function clinLine(v){
+    var parts = [];
+    if(v.age!=null) parts.push("🎂 " + v.age + " yrs");
+    if(v.month!=null) parts.push("🤰 Month " + v.month);
+    var bt = bpText(v);
+    if(bt) parts.push("🩸 BP " + bt);
+    if(v.hb!=null) parts.push("Hb " + v.hb);
+    if(v.symptoms && v.symptoms.length) parts.push("⚠️ " + v.symptoms.join(", "));
+    return parts.join(" &nbsp;·&nbsp; ");
+  }
+
+  function render(){
+    var list = $("visitList");
+    list.innerHTML = "";
+    $("visitCount").textContent = visits.length ? (visits.length + (visits.length===1 ? " visit" : " visits")) : "";
+    $("emptyState").style.display = visits.length ? "none" : "block";
+    visits.slice().sort(function(a,b){ return b.time - a.time; }).forEach(function(v){
+      var risk = v.risk || computeRisk(v);
+      var summary = v.summary || buildSummary(v, risk);
+      var referral = v.referral || (risk.level === "high" ? buildReferral(v, risk, v.lang || "en-IN") : "");
+      var cl = clinLine(v);
+      var el = document.createElement("article");
+      el.className = "visit" + (risk.level === "high" ? " high-risk" : "");
+      var html =
+        '<div class="visit-top">' +
+          '<span class="visit-name">' + esc(v.name || "—") + '</span>' +
+          (v.sample ? '<span class="badge badge-sample">SAMPLE</span>' : '') +
+          '<span class="badge badge-type">' + esc(v.type) + '</span>' +
+          (risk.level === "high" ? '<span class="badge badge-risk">🚨 HIGH RISK</span>' : '') +
+        '</div>' +
+        '<div class="visit-meta">🏠 ' + esc(v.village || "—") + ' &nbsp;·&nbsp; 🕐 ' + esc(fmtTime(v.time)) + '</div>';
+      if(cl) html += '<div class="visit-clin">' + cl + '</div>';
+      if(risk.level === "high"){
+        html += '<div class="visit-risk"><strong>🚨 HIGH RISK — Refer to PHC today</strong><ul>';
+        risk.reasons.forEach(function(r){ html += "<li>" + esc(r) + "</li>"; });
+        html += '</ul></div>';
+      }
+      if(v.notes) html += '<p class="visit-notes">' + esc(v.notes) + '</p>';
+      html += '<div class="visit-summary"><span class="vs-label">🩺 Doctor summary</span>' + esc(summary) + '</div>';
+      if(referral) html += '<div class="visit-summary"><span class="vs-label">🏥 Referral note</span>' + esc(referral) + '</div>';
+      html +=
+        '<div class="visit-actions">' +
+          '<button type="button" class="btn btn-listen" data-listen="' + esc(v.id) + '" aria-label="Hear this record read back, check only">🔊 Hear it read back (check only)</button>' +
+          '<button type="button" class="btn btn-danger" data-del="' + esc(v.id) + '">🗑 Delete</button>' +
+        '</div>';
+      el.innerHTML = html;
+      list.appendChild(el);
+    });
+    list.querySelectorAll("[data-listen]").forEach(function(b){
+      b.addEventListener("click", function(){ speakVisit(b.getAttribute("data-listen"), b); });
+    });
+    list.querySelectorAll("[data-del]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-del");
+        visits = visits.filter(function(x){ return x.id !== id; });
+        saveVisits(visits);
+        if(window.speechSynthesis) speechSynthesis.cancel();
+        render();
+      });
+    });
+  }
+
+  /* ---------- read-back of a saved record (Text → Voice, check only) ---------- */
+  function speakVisit(id, btn){
+    var v = null;
+    for(var i=0;i<visits.length;i++) if(visits[i].id===id) v = visits[i];
+    if(!v) return;
+    if(!("speechSynthesis" in window)){
+      btn.textContent = "🔊 Read-back not supported here";
+      setTimeout(render, 1600);
+      return;
+    }
+    if(state.speakingId === id){ speechSynthesis.cancel(); state.speakingId = null; render(); return; }
+    speechSynthesis.cancel();
+    var lang = v.lang || state.lang;
+    var labels = {
+      "en-IN": {name:"Patient", village:"Village", type:"Visit type", notes:"Notes"},
+      "hi-IN": {name:"मरीज़", village:"गाँव", type:"भेंट का प्रकार", notes:"टिप्पणी"},
+      "kn-IN": {name:"ರೋಗಿ", village:"ಗ್ರಾಮ", type:"ಭೇಟಿಯ ಪ್ರಕಾರ", notes:"ಟಿಪ್ಪಣಿ"}
+    };
+    var L = labels[lang] || labels["en-IN"];
+    var text = L.name + ": " + (v.name||"") + ". " + L.village + ": " + (v.village||"") + ". " + L.type + ": " + v.type + ". ";
+    var summary = v.summary || buildSummary(v, v.risk || computeRisk(v));
+    text += summary.replace(/\n/g, " ");
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = lang;
+    u.rate = 0.95;
+    try{
+      var voices = speechSynthesis.getVoices();
+      for(var j=0;j<voices.length;j++){ if(voices[j].lang === lang){ u.voice = voices[j]; break; } }
+    }catch(e){}
+    state.speakingId = id;
+    btn.classList.add("speaking");
+    btn.textContent = "⏹ Stop reading";
+    u.onend = u.onerror = function(){ state.speakingId = null; render(); };
+    speechSynthesis.speak(u);
+  }
+
+  /* ---------- save ---------- */
+  function doSave(){
+    var d = readForm();
+    if(!d.name && !d.notes && !hasClinical(d)){
+      micStatus.textContent = "Speak a record first — tap the big mic above";
+      mainMic.scrollIntoView({behavior:"smooth", block:"center"});
+      $("fName").focus();
+      return false;
+    }
+    var rec = finalizeRecord({
+      id: "v-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2,7),
+      name: d.name, village: d.village, type: d.type,
+      age: d.age, month: d.month, bpSys: d.bpSys, bpDia: d.bpDia, bpNormal: d.bpNormal,
+      hb: d.hb, symptoms: d.symptoms, notes: d.notes,
+      time: Date.now(), lang: state.lang, sample: false
+    });
+    visits.push(rec);
+    saveVisits(visits);
+    render();
+    ["fName","fVillage","fAge","fMonth","fBP","fHb","fSymptoms","fNotes"].forEach(function(id){ $(id).value = ""; });
+    transcriptText.textContent = "";
+    if(wisprInput){ wisprInput.value = ""; wisprLastParsed = ""; }
+    if(wisprStatus){ wisprStatus.textContent = "Waiting for dictation — tap the box and speak via Wispr Flow."; wisprStatus.classList.remove("got"); }
+    setVisitType("General");
+    updateClinical();
+    micStatus.textContent = t("ready");
+    confirmStatus.textContent = rec.risk.level === "high"
+      ? "🚨 Saved — this record is HIGH RISK. Refer to PHC today (see the record below)."
+      : "✓ Saved — see “Today's visits” below.";
+    var flash = $("savedFlash");
+    flash.classList.add("show");
+    setTimeout(function(){ flash.classList.remove("show"); }, 3500);
+    $("visitList").scrollIntoView({behavior:"smooth", block:"start"});
+    return true;
+  }
+  $("saveBtn").addEventListener("click", doSave);
+
+  /* test hook for automated checks of the clinical layer */
+  window.__sv = { parseTranscript: parseTranscript, computeRisk: computeRisk, detectSymptoms: detectSymptoms, buildSummary: buildSummary, handleDictationText: handleDictationText };
+
+  setLang("en-IN");
+  updateClinical();
+  render();
+})();
+</script>
+</body>
+</html>

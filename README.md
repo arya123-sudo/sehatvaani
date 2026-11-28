@@ -1,0 +1,56 @@
+# SehatVaani — Voice-first visit records for ASHA workers
+
+**Scaler × Wispr Flow — "India Runs on Voice" · Round 2 · Healthcare access theme**
+**Team Vibe and Theme** — Arya Yaligar, Sanjana T D, Sanika
+
+SehatVaani lets an ASHA worker speak a home-visit record in Kannada, Hindi or English and get a structured, doctor-ready visit record — without typing.
+
+## The flow
+
+1. Pick a language (Kannada / Hindi / English), tap the big mic, speak the visit.
+2. The app transcribes live (Voice → Text) and auto-fills: patient name, village, age, pregnancy month, BP, haemoglobin, symptoms, visit type, notes.
+3. **Risk check runs live:** BP 140/90 or higher, haemoglobin below 10, or swelling together with high BP (plus bleeding/fits) fires a **HIGH RISK — Refer to PHC today** banner with the exact reasons.
+4. **Safety loop:** "Hear the numbers read back" speaks the extracted BP / haemoglobin / month / age aloud, then the worker says YES to confirm and save (a spoken No blocks the save).
+5. Every record gets a doctor-ready English summary; high-risk records also get a referral note in the worker's language.
+
+## Try it — demo sentence
+
+> "Sunita, age 26, 7th month pregnancy, BP 150/95 hai, pairon mein soojan hai, pichli baar haemoglobin 9 tha"
+
+Expected result: all clinical fields filled, **HIGH RISK** with all three reasons (high BP, swelling with high BP, low haemoglobin), summary ending "Action: Refer to PHC today".
+
+A normal antenatal case (e.g. BP 110/70, Hb 11.5) must **not** fire HIGH RISK.
+
+## How to run
+
+No API keys. No server. No build step.
+
+Open `index.html` in Chrome (desktop or Android) and allow microphone access. Voice typing needs Chrome + mic permission; if it is unavailable the app shows a banner and a typing backup is available.
+
+All data stays on the device (localStorage). The two seeded records are clearly labelled SAMPLE — no real person's health data is in this repo.
+
+## Risk rules (exactly as submitted in Round 1)
+
+- BP ≥ 140/90 → high risk
+- Haemoglobin < 10 → high risk
+- Swelling + high BP → high risk
+- Bleeding / fits → high risk
+
+These are simple, explainable rules in code — not an LLM judgement.
+
+## Stack
+
+- Browser Web Speech API (SpeechRecognition for voice → text, SpeechSynthesis for read-back)
+- Plain HTML / CSS / JavaScript, single file (`index.html`)
+- Works in Kannada (kn-IN), Hindi (hi-IN) and English (en-IN), including code-mixed speech
+
+## Submission (Round 2, due Mon 30 Nov 2026, 11:59 PM IST)
+
+- Public GitHub repo (this repo) — runs without secret keys
+- YouTube demo video, up to 3 minutes, showing the voice flow actually working
+- Pitch deck PDF (in the team submission pack)
+- Live link (optional)
+
+## Note
+
+Prototype for a hackathon, not a medical device. Risk flags are a prompt to refer to a PHC, never a diagnosis.

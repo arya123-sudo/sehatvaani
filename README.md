@@ -54,3 +54,25 @@ These are simple, explainable rules in code — not an LLM judgement.
 ## Note
 
 Prototype for a hackathon, not a medical device. Risk flags are a prompt to refer to a PHC, never a diagnosis.
+
+## Risk rules — sources
+
+The risk rules are simple, explainable rules in code (see `computeRisk` in `index.html`) — not an LLM judgment:
+
+- **BP ≥ 140/90 mmHg** — the hypertension-in-pregnancy referral threshold (WHO / FOGSI guidance).
+- **Haemoglobin below 10 g/dL** — anaemia in pregnancy starts below 11 g/dL per India's **Anemia Mukt Bharat** programme grading (mild 10–10.9, moderate 7–9.9); SehatVaani flags below 10 as a same-day referral trigger. It is a referral trigger, not a diagnosis.
+- **Swelling together with high BP**, and danger signs such as bleeding or fits, also fire HIGH RISK.
+
+## Closing the loop
+
+Every saved record has **Send to PHC / Share with doctor** (Web Share sheet, with a WhatsApp pre-filled fallback) and **Copy**, so the doctor-ready summary can actually reach the PHC from the worker's phone.
+
+## Honest limits
+
+- Voice typing uses Chrome's built-in speech recognition, which sends audio to Google's servers — it is **not** offline. Saved records stay on the device (localStorage). Wispr Flow dictation is the second input path and runs under Wispr Flow's own terms.
+- The built-in mic needs Chrome on Android or desktop; on other browsers the app points you to the Wispr Flow dictation box instead.
+- Prototype for a hackathon — sample data only; do not enter any real person's health data.
+
+## License
+
+MIT — see `LICENSE`.

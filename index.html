@@ -32,12 +32,13 @@
   .proto strong{font-size:15px}
   .proto p{margin:2px 0 0;font-size:14px;color:var(--ink)}
   .proto .dot{font-size:22px;line-height:1}
-  /* voice unavailable banner — shown prominently, never a quiet fallback */
-  .voice-banner{display:none;margin-top:12px;border:3px solid var(--red);background:var(--red-bg);border-radius:14px;padding:14px 16px}
+  /* voice note — calm fallback notice, NOT an alarm: shown only when the
+     built-in recogniser is missing; points straight at the Wispr Flow box */
+  .voice-banner{display:none;margin-top:12px;border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px}
   .voice-banner.show{display:block}
-  .voice-banner strong{display:block;font-size:17px;color:var(--red);line-height:1.3}
-  .voice-banner p{margin:6px 0 0;font-size:15px;color:var(--ink)}
-  .voice-banner p b{color:var(--red)}
+  .voice-banner strong{display:block;font-size:15px;color:var(--ink);line-height:1.35}
+  .voice-banner p{margin:4px 0 0;font-size:14px;color:var(--muted)}
+  .voice-banner p b{color:var(--ink)}
   /* language picker */
   .section-label{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
   .langs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
@@ -121,7 +122,24 @@
   .field-row{display:flex;gap:8px;align-items:stretch}
   .field-row input,.field-row textarea,.field-row select{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);color:var(--ink);font-size:17px}
   .field-row textarea{min-height:76px;resize:vertical}
-  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .two-col{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+  .two-col>.field{min-width:0}
+  /* judge quick-glance strip — seeded visits are visible from the top */
+  .glance{margin-top:12px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .glance .g-text{flex:1 1 260px;font-size:14px}
+  .glance .g-text strong{color:var(--red)}
+  .glance .btn{min-height:48px;padding:10px 16px;font-size:15px;flex:0 1 auto}
+  /* share / send-to-PHC actions — close the loop to the doctor */
+  .share-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .share-actions .btn{flex:1 1 200px;min-height:52px;font-size:15px}
+  .btn-share{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-share{color:#08130d} }
+  .share-status{font-size:13px;font-weight:700;color:var(--green);min-height:18px;margin:8px 0 0}
+  .visit-actions .btn-share{font-size:14px;min-height:44px;padding:8px 14px;border-radius:999px;flex:1 1 170px}
+  .visit-actions .btn-copy{font-size:13px;font-weight:600;min-height:44px;padding:8px 12px;border-radius:999px;flex:0 1 auto}
+  .sources-note{font-size:12.5px;color:var(--muted);margin:10px 0 0;line-height:1.5}
+  .sources-note b{color:var(--ink)}
+  .wispr-panel.start-here{border-color:var(--green);box-shadow:0 0 0 3px rgba(11,93,59,.18)}
   .field-mic{flex:0 0 52px;width:52px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface2);color:var(--green);font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center}
   .field-mic.rec{border-color:var(--red);color:var(--red);background:var(--red-bg)}
   .chips{display:flex;flex-wrap:wrap;gap:8px}
@@ -194,9 +212,14 @@
     </div>
   </div>
 
-  <div class="voice-banner" id="voiceBanner" role="alert">
-    <strong>⚠️ The built-in mic is not available in this browser</strong>
-    <p>The built-in Voice → Text mic needs speech recognition — <b>open this page in Chrome</b> on Android or desktop and allow microphone access. <b>You can still dictate right now with Wispr Flow:</b> use the Wispr Flow box in the green panel below — tap it, tap the Wispr Flow bubble, and speak. Wispr types the words and SehatVaani fills the record from them.</p>
+  <div class="voice-banner" id="voiceBanner" role="note">
+    <strong>Built-in mic needs Chrome — Wispr Flow works right here</strong>
+    <p>This browser has no speech recognition for the big mic (it works in <b>Chrome on Android or desktop</b>, with mic access allowed). No need to switch: <b>dictate into the Wispr Flow box below</b> — tap it, tap the Wispr Flow bubble, speak, and SehatVaani fills the record. One honesty note: Chrome's built-in recognition sends audio to Google's servers to transcribe it, so that path is not offline — only your saved records stay on this device.</p>
+  </div>
+
+  <div class="glance" id="glanceStrip">
+    <div class="g-text" id="glanceText">📋 <b>3 sample visits are already loaded below</b> — including <strong>Sunita Kumari: 🚨 HIGH RISK</strong> with her referral note and a “Send to PHC” button. No speaking or typing needed to see the full flow.</div>
+    <a class="btn btn-share" href="#visitsSection" style="text-decoration:none">See today's visits ↓</a>
   </div>
 
   <p class="section-label" id="langLabel">Step 1 · Choose language / ಭಾಷೆ / भाषा</p>
@@ -358,6 +381,12 @@
         <span class="t-label">🏥 Referral note — read it out / show it at the PHC</span>
         <p id="referralNote"></p>
       </div>
+      <div class="share-actions">
+        <button type="button" class="btn btn-share" id="sendCurrentBtn">📤 Send to PHC doctor</button>
+        <button type="button" class="btn btn-ghost" id="copyCurrentBtn">📋 Copy summary</button>
+      </div>
+      <p class="share-status" id="shareStatusCurrent" aria-live="polite"></p>
+      <p class="sources-note"><b>Why these cut-offs?</b> BP ≥140/90 is the hypertension-in-pregnancy threshold used in WHO / FOGSI guidance for pre-eclampsia evaluation. Haemoglobin &lt;11 g/dL in pregnancy is anaemia under India's Anemia Mukt Bharat programme (MoHFW) — SehatVaani flags Hb &lt;10 (moderate–severe anaemia) for same-day referral. Simple, explainable rules in code — not an LLM judgment, and not a diagnosis.</p>
     </div>
 
     <div class="confirm-box">
@@ -375,22 +404,22 @@
     <div class="saved-flash" id="savedFlash" role="status">✓ Saved — see “Today's visits” below.</div>
   </section>
 
-  <div class="visits-head">
+  <div class="visits-head" id="visitsSection">
     <h2>Today's visits</h2>
     <span class="count" id="visitCount"></span>
   </div>
-  <p class="visits-note">Saved records created by speaking — with readings, risk flag and a doctor-ready summary on each. The small “Hear it read back” button only reads the record aloud so you can check it — it does not create a record.</p>
+  <p class="visits-note">Saved records created by speaking — with readings, risk flag and a doctor-ready summary on each. <b>“Send to PHC”</b> opens your share sheet / WhatsApp with the summary (and referral note, for high-risk cases) ready to send to the doctor. The small “Hear it read back” button only reads the record aloud so you can check it — it does not create a record.</p>
   <div id="visitList"></div>
   <div class="empty" id="emptyState" style="display:none">No visits yet today. Tap the big microphone above and speak your first record — Voice → Text will type it for you.</div>
 
-  <footer>SehatVaani · Scaler × Wispr Flow Hackathon — Round 2 prototype · Healthcare access<br/>Main flow: Voice → Text — speak into the built-in mic, or dictate with the Wispr Flow app into the Wispr Flow box (or into any field); SehatVaani fills the record from the text either way. Risk flags are simple rule-based aids to prompt referral — not a diagnosis. “Hear it read back” is Text → Voice, for checking only. The built-in mic works best in Chrome; Wispr Flow dictation works wherever the Wispr Flow app is installed.</footer>
+  <footer>SehatVaani · Scaler × Wispr Flow Hackathon — Round 2 prototype · Healthcare access<br/>Main flow: Voice → Text — speak into the built-in mic, or dictate with the Wispr Flow app into the Wispr Flow box (or into any field); SehatVaani fills the record from the text either way. Risk flags are simple rule-based aids to prompt referral — not a diagnosis. Threshold sources: BP ≥140/90 — hypertension in pregnancy (WHO / FOGSI pre-eclampsia guidance); Hb &lt;11 g/dL — anaemia in pregnancy, Anemia Mukt Bharat (MoHFW); this prototype flags Hb &lt;10 for same-day referral. “Hear it read back” is Text → Voice, for checking only. Honest privacy note: saved records stay only on this device, but the built-in mic's recognition is done by Chrome/Google servers — it is not offline. “Send to PHC” opens your phone's share sheet / WhatsApp with the summary ready — you choose the doctor's chat and press send there.</footer>
 </div>
 
 <script>
 (function(){
   "use strict";
   var LS_KEY = "sehatvaani_visits_v1";
-  var LS_SEEDED = "sehatvaani_seeded_v2";
+  var LS_SEEDED = "sehatvaani_seeded_v3";
 
   var state = {
     lang: "en-IN",
@@ -422,6 +451,11 @@
   function showVoiceUnavailable(){
     if(voiceBanner) voiceBanner.classList.add("show");
     fallbackBox.classList.add("show");
+    /* Calm fallback, not an alarm: steer straight to the Wispr Flow box */
+    var wp = $("wisprPanel");
+    if(wp) wp.classList.add("start-here");
+    var ws = $("wisprStatus");
+    if(ws && !ws.classList.contains("got")) ws.textContent = "Start here in this browser: tap this box, tap the Wispr Flow bubble, and speak — SehatVaani fills the record.";
   }
 
   /* ---------- speech recognition support ---------- */
@@ -433,7 +467,7 @@
     showVoiceUnavailable();
     mainMic.disabled = true;
     mainMic.style.opacity = ".45";
-    micStatus.textContent = "Voice → Text unavailable here — open in Chrome (see banner above)";
+    micStatus.textContent = "Big mic needs Chrome — or dictate with Wispr Flow in the box below ↓";
   }
 
   /* ---------- small helpers ---------- */
@@ -674,6 +708,15 @@
   function hasClinical(d){
     return d.age!=null || d.month!=null || d.bpSys!=null || d.bpNormal || d.hb!=null || (d.symptoms && d.symptoms.length>0);
   }
+  /* ★ KEY LOGIC — RISK ENGINE: computeRisk() below is the clinical core.
+     Simple, explainable rules in code — NOT an LLM judgment:
+       1) BP systolic ≥140 or diastolic ≥90  (hypertension in pregnancy,
+          WHO/FOGSI pre-eclampsia evaluation threshold)
+       2) Haemoglobin <10 g/dL  (anaemia in pregnancy is Hb <11 per
+          Anemia Mukt Bharat / MoHFW; <10 = moderate–severe → refer today)
+       3) Swelling together with high BP  (pre-eclampsia danger sign)
+       4) Bleeding, or 5) Fits/convulsions  (emergency danger signs)
+     Any hit → HIGH RISK + "Refer to PHC today" + referral note. */
   function computeRisk(d){
     var reasons = [];
     var highBP = (d.bpSys!=null && d.bpSys>=140) || (d.bpDia!=null && d.bpDia>=90);
@@ -756,7 +799,7 @@
       panel.className = "risk-panel high";
       var html = '<div class="risk-title">🚨 HIGH RISK — Refer to PHC today</div><ul class="risk-reasons">';
       risk.reasons.forEach(function(r){ html += "<li>" + esc(r) + "</li>"; });
-      html += '</ul><p class="risk-disc">Rule-based flag to help you decide referral — not a diagnosis.</p>';
+      html += '</ul><p class="risk-disc">Rule-based flag to help you decide referral — not a diagnosis. Cut-offs: BP ≥140/90 (hypertension in pregnancy, WHO/FOGSI); Hb &lt;10 (anaemia in pregnancy is &lt;11 g/dL — Anemia Mukt Bharat, MoHFW).</p>';
       panel.innerHTML = html;
     } else if(hasClinical(d)){
       panel.className = "risk-panel ok";
@@ -1048,7 +1091,11 @@
     }
   });
 
-  /* ---------- Step 3b: voice confirmation ---------- */
+  /* ---------- Step 3b: voice confirmation ----------
+     ★ KEY LOGIC — SAFETY CONFIRM LOOP: the numbers are read back aloud
+     (Step 3a), then the worker must SAY Yes/Haan/Haudhu to save; a spoken
+     No blocks the save. A misheard BP/Hb can be dangerous — typing is
+     never the only check. */
   var YES_WORDS = ["yes","yeah","yep","haan","haa","han","हां","हाँ","हा","ಹೌದು","houdu","haudhu","sahi","सही","ಸರಿ","sari","correct","ok","okay","save"];
   var NO_WORDS = ["no","nope","nahi","nahin","नहीं","नही","ಇಲ್ಲ","illa","galat","गलत","wrong","stop","ruk"];
   function wordHit(text, words){
@@ -1110,31 +1157,35 @@
     rec.referral = risk.level === "high" ? buildReferral(rec, risk, rec.lang || "en-IN") : "";
     return rec;
   }
+  /* Seeded demo data: judges must see a HIGH RISK record + referral note on
+     first load, with zero speaking/typing. Seeds once per storage version;
+     also re-seeds if a previous build left an empty list behind. */
+  function makeSeed(){
+    var now = Date.now();
+    return [
+      finalizeRecord({ id:"sample-3", name:"Sunita Kumari", village:"Rampur", type:"Antenatal",
+        age:26, month:7, bpSys:150, bpDia:95, bpNormal:false, hb:9, symptoms:["Swelling"],
+        notes:"Swelling in feet. Counselled on danger signs.", time: now - 1000*60*8, lang:"en-IN", sample:true }),
+      finalizeRecord({ id:"sample-2", name:"Arjun Kumar", village:"Rampur", type:"Immunisation",
+        age:null, month:null, bpSys:null, bpDia:null, bpNormal:false, hb:null, symptoms:[],
+        notes:"BCG and OPV given. No fever. Mother counselled on next dose date.", time: now - 1000*60*18, lang:"en-IN", sample:true }),
+      finalizeRecord({ id:"sample-1", name:"Lakshmi Devi", village:"Rampur", type:"Antenatal",
+        age:24, month:5, bpSys:110, bpDia:70, bpNormal:false, hb:11.5, symptoms:[],
+        notes:"Iron tablets given. Next check-up in 4 weeks.", time: now - 1000*60*42, lang:"en-IN", sample:true })
+    ];
+  }
   function loadVisits(){
     try{
       var raw = localStorage.getItem(LS_KEY);
-      if(raw === null){
-        if(!localStorage.getItem(LS_SEEDED)){
-          var now = Date.now();
-          var seed = [
-            finalizeRecord({ id:"sample-3", name:"Sunita Kumari", village:"Rampur", type:"Antenatal",
-              age:26, month:7, bpSys:150, bpDia:95, bpNormal:false, hb:9, symptoms:["Swelling"],
-              notes:"Swelling in feet. Counselled on danger signs.", time: now - 1000*60*8, lang:"en-IN", sample:true }),
-            finalizeRecord({ id:"sample-2", name:"Arjun Kumar", village:"Rampur", type:"Immunisation",
-              age:null, month:null, bpSys:null, bpDia:null, bpNormal:false, hb:null, symptoms:[],
-              notes:"BCG and OPV given. No fever. Mother counselled on next dose date.", time: now - 1000*60*18, lang:"en-IN", sample:true }),
-            finalizeRecord({ id:"sample-1", name:"Lakshmi Devi", village:"Rampur", type:"Antenatal",
-              age:24, month:5, bpSys:110, bpDia:70, bpNormal:false, hb:11.5, symptoms:[],
-              notes:"Iron tablets given. Next check-up in 4 weeks.", time: now - 1000*60*42, lang:"en-IN", sample:true })
-          ];
-          localStorage.setItem(LS_KEY, JSON.stringify(seed));
-          localStorage.setItem(LS_SEEDED, "1");
-          return seed;
-        }
-        return [];
+      var arr = raw === null ? null : JSON.parse(raw);
+      if(!Array.isArray(arr) || (arr.length === 0 && !localStorage.getItem(LS_SEEDED))){
+        if(localStorage.getItem(LS_SEEDED) && Array.isArray(arr)) return arr;
+        var seed = makeSeed();
+        localStorage.setItem(LS_KEY, JSON.stringify(seed));
+        localStorage.setItem(LS_SEEDED, "1");
+        return seed;
       }
-      var arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
+      return arr;
     }catch(e){ return []; }
   }
   function saveVisits(list){
@@ -1160,11 +1211,60 @@
     return parts.join(" &nbsp;·&nbsp; ");
   }
 
+  /* ---------- Send to PHC / Share with doctor ----------
+     Closes the loop the pitch promises: the summary doesn't just sit on
+     screen — it leaves the phone. Uses the real Web Share sheet when the
+     browser offers one; otherwise opens WhatsApp with the text pre-filled.
+     SehatVaani never claims delivery: the worker picks the doctor's chat
+     and presses send in that app. Copy is the third route (SMS etc.). */
+  function shareText(text, statusEl){
+    if(navigator.share){
+      navigator.share({ title:"SehatVaani visit summary", text:text }).then(function(){
+        if(statusEl) statusEl.textContent = "✓ Share sheet opened — pick the PHC doctor's chat to send it.";
+      }).catch(function(){});
+      return;
+    }
+    window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank");
+    if(statusEl) statusEl.textContent = "Opening WhatsApp with the summary ready — choose the PHC doctor's chat and press send there.";
+  }
+  function copyText(text, statusEl){
+    function ok(){ if(statusEl) statusEl.textContent = "✓ Copied — paste it into WhatsApp / SMS to the PHC doctor."; }
+    function legacy(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); ok(); }
+      catch(e){ if(statusEl) statusEl.textContent = "Copy didn't work here — long-press the summary text to copy it manually."; }
+      document.body.removeChild(ta);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(ok).catch(legacy);
+    } else legacy();
+  }
+  function visitShareText(v){
+    var risk = v.risk || computeRisk(v);
+    var txt = "SehatVaani visit summary\n" + (v.summary || buildSummary(v, risk));
+    var referral = v.referral || (risk.level === "high" ? buildReferral(v, risk, v.lang || "en-IN") : "");
+    if(referral) txt += "\n\n" + referral;
+    return txt;
+  }
+
   function render(){
     var list = $("visitList");
     list.innerHTML = "";
     $("visitCount").textContent = visits.length ? (visits.length + (visits.length===1 ? " visit" : " visits")) : "";
     $("emptyState").style.display = visits.length ? "none" : "block";
+    var glance = $("glanceText");
+    if(glance){
+      var highOnes = visits.filter(function(x){ return (x.risk || computeRisk(x)).level === "high"; });
+      if(visits.length && highOnes.length){
+        glance.innerHTML = "📋 <b>" + visits.length + (visits.length===1 ? " visit is" : " visits are") + " already loaded below</b> — including <strong>" + esc(highOnes[0].name || "a patient") + ": 🚨 HIGH RISK</strong> with referral note and a “Send to PHC” button. No speaking or typing needed to see the full flow.";
+      } else if(visits.length){
+        glance.innerHTML = "📋 <b>" + visits.length + (visits.length===1 ? " visit is" : " visits are") + " loaded below</b> — each has a doctor summary and a Share button. Speak a visit above to add another.";
+      } else {
+        glance.innerHTML = "📋 No visits yet — speak your first visit above, or dictate it with Wispr Flow.";
+      }
+    }
     visits.slice().sort(function(a,b){ return b.time - a.time; }).forEach(function(v){
       var risk = v.risk || computeRisk(v);
       var summary = v.summary || buildSummary(v, risk);
@@ -1191,11 +1291,32 @@
       if(referral) html += '<div class="visit-summary"><span class="vs-label">🏥 Referral note</span>' + esc(referral) + '</div>';
       html +=
         '<div class="visit-actions">' +
+          '<button type="button" class="btn btn-share" data-share="' + esc(v.id) + '">' + (risk.level === "high" ? "📤 Send to PHC" : "📤 Share with doctor") + '</button>' +
+          '<button type="button" class="btn btn-ghost btn-copy" data-copy="' + esc(v.id) + '">📋 Copy</button>' +
           '<button type="button" class="btn btn-listen" data-listen="' + esc(v.id) + '" aria-label="Hear this record read back, check only">🔊 Hear it read back (check only)</button>' +
           '<button type="button" class="btn btn-danger" data-del="' + esc(v.id) + '">🗑 Delete</button>' +
-        '</div>';
+        '</div>' +
+        '<p class="share-status" data-share-status="' + esc(v.id) + '" aria-live="polite"></p>';
       el.innerHTML = html;
       list.appendChild(el);
+    });
+    list.querySelectorAll("[data-share]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-share");
+        var v = null;
+        for(var i=0;i<visits.length;i++) if(visits[i].id===id) v = visits[i];
+        if(!v) return;
+        shareText(visitShareText(v), list.querySelector('[data-share-status="' + id + '"]'));
+      });
+    });
+    list.querySelectorAll("[data-copy]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var id = b.getAttribute("data-copy");
+        var v = null;
+        for(var i=0;i<visits.length;i++) if(visits[i].id===id) v = visits[i];
+        if(!v) return;
+        copyText(visitShareText(v), list.querySelector('[data-share-status="' + id + '"]'));
+      });
     });
     list.querySelectorAll("[data-listen]").forEach(function(b){
       b.addEventListener("click", function(){ speakVisit(b.getAttribute("data-listen"), b); });
@@ -1283,6 +1404,31 @@
     return true;
   }
   $("saveBtn").addEventListener("click", doSave);
+
+  /* Send / copy for the visit currently in the form (before or after saving) */
+  function currentShareText(){
+    var d = readForm();
+    var risk = computeRisk(d);
+    var txt = "SehatVaani visit summary\n" + buildSummary(d, risk);
+    if(risk.level === "high") txt += "\n\n" + buildReferral(d, risk, state.lang);
+    return txt;
+  }
+  $("sendCurrentBtn").addEventListener("click", function(){
+    var d = readForm();
+    if(!d.name && !hasClinical(d) && !d.notes){
+      $("shareStatusCurrent").textContent = "Nothing to send yet — speak a visit first (Step 1).";
+      return;
+    }
+    shareText(currentShareText(), $("shareStatusCurrent"));
+  });
+  $("copyCurrentBtn").addEventListener("click", function(){
+    var d = readForm();
+    if(!d.name && !hasClinical(d) && !d.notes){
+      $("shareStatusCurrent").textContent = "Nothing to copy yet — speak a visit first (Step 1).";
+      return;
+    }
+    copyText(currentShareText(), $("shareStatusCurrent"));
+  });
 
   /* test hook for automated checks of the clinical layer */
   window.__sv = { parseTranscript: parseTranscript, computeRisk: computeRisk, detectSymptoms: detectSymptoms, buildSummary: buildSummary, handleDictationText: handleDictationText };

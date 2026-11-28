@@ -91,7 +91,7 @@ Every saved record has **Send to PHC / Share with doctor** (Web Share sheet, wit
 - Voice typing uses Chrome's built-in speech recognition, which sends audio to Google's servers — it is **not** offline. Saved records stay on the device (localStorage). Wispr Flow dictation is the second input path and runs under Wispr Flow's own terms.
 - The built-in mic needs Chrome on Android or desktop; on other browsers the app points you to the Wispr Flow dictation box instead.
 - Extraction is regex/keyword-based and tuned to common phrasings (including number words and phrases like "six months along"); a free-form paraphrase can still miss — the worker can always correct any field by typing or per-field mic before saving.
-- The app runs a visible **self-test suite on load** (20 assertions against its own parser and risk engine — Sunita, normal, negation in English/Hindi/Kannada, wording gate, elderly rules), also callable via `window.__sv.runTests`.
+- The app runs a visible **self-test suite on load** (22 assertions against its own parser and risk engine — Sunita, normal, negation in English/Hindi/Kannada, wording gate, elderly rules), also callable via `window.__sv.runTests`.
 - Prototype for a hackathon — sample data only; do not enter any real person's health data.
 
 ## License

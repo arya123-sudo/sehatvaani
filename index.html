@@ -620,7 +620,11 @@
        3) In the after-window, an assertion word (noted / present /
           seen / observed / reported) before the negation closes this
           symptom's clause: "swelling noted no bleeding" keeps the
-          swelling — the "no" belongs to the bleeding. */
+          swelling — the "no" belongs to the bleeding. The or/nor list
+          rule mirrors limiter 2 here too: a symptom joined to THIS
+          match by "or"/"nor" does not block, because a trailing
+          negation scopes back over the whole list — "swelling or
+          bleeding nahi hai" negates both. */
   var NEG_WORDS = {no:1,not:1,none:1,never:1,without:1,nahi:1,nahin:1,illa:1,absent:1,denies:1,denied:1};
   var CLAUSE_BREAK_WORDS = {but:1,however:1,yet:1,whereas:1,while:1,although:1,though:1,except:1};
   var ASSERT_WORDS = {noted:1,present:1,seen:1,observed:1,found:1,reported:1,detected:1};
@@ -677,7 +681,19 @@
       /* limiter 3: assertion word or another symptom before the
          negation means the negation scopes forwards, not back here */
       var blocked = false;
-      for(var n=0;n<negA;n++){ if(ASSERT_WORDS[aw[n]] || wordHasSymptomStem(aw[n])){ blocked = true; break; } }
+      for(var n=0;n<negA;n++){
+        if(ASSERT_WORDS[aw[n]]){ blocked = true; break; }
+        if(wordHasSymptomStem(aw[n])){
+          /* …unless that symptom is joined to THIS match by or/nor —
+             the mirror of limiter 2's list rule: in "swelling or
+             bleeding nahi hai" the trailing negation scopes back over
+             the whole or-list, so the match stays negated. (An "and"
+             does NOT extend scope this way — it captures, exactly as
+             on the before-window side.) */
+          if(n > 0 && (aw[n-1] === "or" || aw[n-1] === "nor")) continue;
+          blocked = true; break;
+        }
+      }
       if(!blocked) return true;
     }
     return false;
@@ -1648,6 +1664,14 @@
     check("SHARED NEGATION: “no swelling or bleeding” → both still negated", function(){
       var s = detectSymptoms("no swelling or bleeding");
       return s.indexOf("Swelling") === -1 && s.indexOf("Bleeding") === -1;
+    });
+    check("AFTER-WINDOW OR-SCOPE: “swelling or bleeding nahi hai” → both negated (trailing negation scopes over the or-list, same as before-window)", function(){
+      var s = detectSymptoms("swelling or bleeding nahi hai");
+      return s.indexOf("Swelling") === -1 && s.indexOf("Bleeding") === -1;
+    });
+    check("AND CAPTURE: “no swelling and bleeding reported” → swelling negated, bleeding asserted (and does not extend scope)", function(){
+      var s = detectSymptoms("no swelling and bleeding reported");
+      return s.indexOf("Swelling") === -1 && s.indexOf("Bleeding") !== -1;
     });
     check("Normal ANC readings (BP 110/70, Hb 11.5) → NOT high risk", function(){
       return computeRisk(baseRec({bpSys:110,bpDia:70,hb:11.5})).level === "normal";
